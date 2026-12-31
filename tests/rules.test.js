@@ -52,9 +52,15 @@ test('aliens unlock alien goo and leave some every time', () => {
   g.customers = [{ ...ufo }]; assert.equal(R.serve(g, 0).goo, 3); g.customers = [{ ...ufo }]; R.serve(g, 0); assert.equal(g.supplies.goo, 6); g.customers = [{ ...ufo, face: 18, car: false }]; assert.equal(R.serve(g, 0).goo, 1); assert.equal(g.supplies.goo, 7); g.customers = [{ ...ufo, face: 18 }]; assert.ok(!R.serve(g, 0).goo); assert.equal(g.tops.filter(t => t === 'goo').length, 1);
 });
 test('a shopper can keep up with the most expensive treat', () => {
-  const g = R.create(), rng = seeded(7); g.money = 6000; g.bases.push('wedding'); g.tops.push('goo'); Object.assign(g.supplies, { dough: 10, goo: 14 });
-  const r = R.invent(g, { base: 'wedding', frosting: 0, tops: Array(14).fill(['goo', 0, 0, 0]) }); assert.ok(r); g.money = 700; R.hire(g, rng); R.setJob(g, 0, 'shop'); g.recipes[0].off = false;
-  for (let i = 0; i < 100; i++) R.step(g, 0.2, rng); assert.ok(g.supplies.goo >= 10, String(g.supplies.goo)); assert.ok(R.bakeTime(g, r) < 45);
+  const g = R.create(), rng = seeded(7); g.money = 6000; g.bases.push('wedding'); g.tops.push('diamond'); Object.assign(g.supplies, { dough: 10, diamond: 14 });
+  const r = R.invent(g, { base: 'wedding', frosting: 0, tops: Array(14).fill(['diamond', 0, 0, 0]) }); assert.ok(r); g.money = 700; R.hire(g, rng); R.setJob(g, 0, 'shop'); g.recipes[0].off = false;
+  for (let i = 0; i < 100; i++) R.step(g, 0.2, rng); assert.ok(g.supplies.diamond >= 10, String(g.supplies.diamond)); assert.ok(R.bakeTime(g, r) < 45);
+});
+test('nobody can buy alien goo, and customers only order goo treats you can make', () => {
+  const g = R.create(), rng = seeded(4); g.money = 99999; assert.ok(!R.act(g, 'unlock', ['goo'])); g.tops.push('goo'); assert.ok(!R.act(g, 'buy', ['goo', 1])); assert.equal(g.money, 99999);
+  g.supplies.goo = 4; const r = R.invent(g, { base: 'cookie', frosting: null, tops: [['goo', 50, 50, 0], ['goo', 40, 40, 0]] }); assert.ok(r); g.up.sign = 8;
+  R.hire(g, rng); R.setJob(g, 0, 'shop'); let most = 0; for (let i = 0; i < 1500; i++) { R.step(g, 0.2, rng); g.customers.forEach(c => { most = Math.max(most, c.n); }); }
+  assert.ok(most >= 1 && most <= 2, String(most)); assert.equal(g.supplies.goo, 2); g.supplies.goo = 0; g.case = {}; g.customers = []; for (let i = 0; i < 500; i++) R.step(g, 0.2, rng); assert.equal(g.customers.length, 0); assert.equal(g.supplies.goo, 0);
 });
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');

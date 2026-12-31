@@ -209,8 +209,8 @@
       key: () => [G.supplies, G.tops, G.bases, canPay(Object.values(R.SUPPLIES).flatMap(s => [s.price, s.price * 5, s.unlock])), canPay(Object.values(R.BASES).map(b => b.unlock))],
       build() {
         const grid = el('div', 'grid'), locked = ([k, s]) => s.top && !G.tops.includes(k), all = Object.entries(R.SUPPLIES);
-        all.filter(e => !locked(e)).forEach(([k, s]) => { const n = G.supplies[k] || 0; grid.append(shopCard(Art.supplyPic(k), s.name, `You have ${n}`, n < 5, costBtn('10 for', s.price, () => go('buy', k, 1)), costBtn('50 for', s.price * 5, () => go('buy', k, 5)))); });
-        all.filter(locked).forEach(([k, s]) => grid.append(shopCard(Art.supplyPic(k), s.name, s.coat ? 'New shiny coating!' : 'New topping!', false, costBtn('Unlock', s.unlock, () => go('unlock', k)))));
+        all.filter(e => !locked(e)).forEach(([k, s]) => { const n = G.supplies[k] || 0; if (s.alien) { grid.append(shopCard(Art.supplyPic(k), s.name, `You have ${n}. Sell to aliens to get more!`, false)); return; } grid.append(shopCard(Art.supplyPic(k), s.name, `You have ${n}`, n < 5, costBtn('10 for', s.price, () => go('buy', k, 1)), costBtn('50 for', s.price * 5, () => go('buy', k, 5)))); });
+        all.filter(locked).forEach(([k, s]) => grid.append(s.alien ? shopCard(Art.supplyPic(k), s.name, 'You can\'t buy this. Only aliens have it!', false) : shopCard(Art.supplyPic(k), s.name, s.coat ? 'New shiny coating!' : 'New topping!', false, costBtn('Unlock', s.unlock, () => go('unlock', k)))));
         Object.entries(R.BASES).forEach(([k, s]) => { if (!G.bases.includes(k)) grid.append(shopCard(Art.treatPic({ base: k, frosting: null, tops: [] }), s.name + 's', 'New kind of treat!', false, costBtn('Unlock', s.unlock, () => go('unlock', k)))); });
         return [grid];
       }

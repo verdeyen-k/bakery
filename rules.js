@@ -9,7 +9,7 @@
     chips: { name: 'Chocolate chips', price: 7, unlock: 0, top: true }, cherry: { name: 'Cherries', price: 11, unlock: 25, top: true }, berry: { name: 'Strawberries', price: 13, unlock: 45, top: true },
     cream: { name: 'Whipped cream', price: 12, unlock: 60, top: true }, mallow: { name: 'Marshmallows', price: 9, unlock: 80, top: true }, star: { name: 'Candy stars', price: 16, unlock: 120, top: true },
     candle: { name: 'Candles', price: 14, unlock: 160, top: true }, gem: { name: 'Sugar gems', price: 30, unlock: 400, top: true },
-    gold: { name: 'Gold leaf', price: 60, unlock: 1000, top: true }, diamond: { name: 'Diamond sprinkles', price: 100, unlock: 2500, top: true }, goo: { name: 'Alien goo', price: 150, unlock: 5000, top: true }   // aliens bring goo too
+    gold: { name: 'Gold leaf', price: 60, unlock: 1000, top: true }, diamond: { name: 'Diamond sprinkles', price: 100, unlock: 2500, top: true }, goo: { name: 'Alien goo', price: 150, top: true, alien: true }   // nobody can buy goo, only aliens have it. The price is just how much it's worth
   };
   const BASES = { cookie: { name: 'Cookie', dough: 1, frosting: 1, unlock: 0 }, cupcake: { name: 'Cupcake', dough: 1, frosting: 1, unlock: 0 }, donut: { name: 'Donut', dough: 1, frosting: 1, unlock: 0 }, cake: { name: 'Cake', dough: 4, frosting: 3, unlock: 0 }, roll: { name: 'Cinnamon Roll', dough: 2, frosting: 1, unlock: 0 }, wedding: { name: 'Wedding Cake', dough: 10, frosting: 8, unlock: 800 } };
   const UPGRADES = {
@@ -71,9 +71,10 @@
 
   // ---------- Money ----------
   function pay(g, n) { if (g.money < n) return false; g.money -= n; return true; }
-  const buy = (g, k, packs) => { if (SUPPLIES[k].top && !g.tops.includes(k)) return false; if (!pay(g, SUPPLIES[k].price * packs)) return false; g.supplies[k] = (g.supplies[k] || 0) + 10 * packs; return true; };
+  const buy = (g, k, packs) => { if (SUPPLIES[k].alien || (SUPPLIES[k].top && !g.tops.includes(k))) return false; if (!pay(g, SUPPLIES[k].price * packs)) return false; g.supplies[k] = (g.supplies[k] || 0) + 10 * packs; return true; };
   function unlock(g, k) {
     const base = BASES[k], list = base ? g.bases : g.tops;
+    if (!base && SUPPLIES[k].alien) return false;
     if (list.includes(k) || !pay(g, (base || SUPPLIES[k]).unlock)) return false;
     list.push(k); if (!base) g.supplies[k] = (g.supplies[k] || 0) + 5;   // a few to try
     return true;
@@ -103,10 +104,14 @@
   // More friends helping means more customers.
   const gap = g => Math.max(0.5, 7.5 / (0.5 + 0.5 * Object.keys(g.ovens).length) * Math.pow(0.89, g.up.sign) / (1 + 0.05 * Math.min(12, menu(g).length - 1)));
   const walkers = g => g.customers.filter(c => !c.car), cars = g => g.customers.filter(c => c.car), carSize = g => 2 + Math.floor(g.up.line / 2);
+  // How many of a treat could we sell? Treats with goo run out, so nobody orders more than we can make.
+  const canMake = (g, r) => { const goo = needs(r).goo; return goo ? (g.case[r.id] || 0) + Math.floor((g.supplies.goo || 0) / goo) : Infinity; };
   function arrive(g, rng, car) {
-    const all = menu(g), ready = all.filter(r => g.case[r.id] > 0), pick = ready.length && rng() < 0.6 ? ready : all;
+    const all = menu(g).filter(r => canMake(g, r) > 0); if (!all.length) return;
+    const ready = all.filter(r => g.case[r.id] > 0), pick = ready.length && rng() < 0.6 ? ready : all;
     const n = car ? 2 + Math.floor(rng() * 3) : 1 + Math.floor(rng() * (1 + g.up.sign / 4)), wait = 45 + 5 * n;
-    g.customers.push({ face: Math.floor(rng() * FACES), id: pick[Math.floor(rng() * pick.length)].id, n: Math.min(n, 6), left: wait, max: wait, car: !!car });
+    const face = Math.floor(rng() * FACES), r = pick[Math.floor(rng() * pick.length)];
+    g.customers.push({ face, id: r.id, n: Math.min(n, 6, canMake(g, r)), left: wait, max: wait, car: !!car });
   }
   // Aliens leave alien goo: 3 from the UFO (the 12th kind of car) and 1 from an alien who walks in (face 18)
   const UFO = 11, ALIEN = 18, gooFrom = c => c.car ? (c.face % 12 === UFO ? 3 : 0) : c.face === ALIEN ? 1 : 0;
@@ -147,7 +152,7 @@
         if (w.job === 'serve') { const k = g.customers.findIndex(c => canServe(g, c)); if (k < 0) return; const s = serve(g, k); tell('sale', s); }
         else {
           const want = {}; menu(g).forEach(r => Object.entries(needs(r)).forEach(([k, n]) => { want[k] = Math.max(want[k] || 0, n); }));
-          const k = Object.keys(want).filter(k => (g.supplies[k] || 0) < want[k] * 3 + 6).sort((a, b) => (g.supplies[a] || 0) / want[a] - (g.supplies[b] || 0) / want[b])[0];
+          const k = Object.keys(want).filter(k => !SUPPLIES[k].alien && (g.supplies[k] || 0) < want[k] * 3 + 6).sort((a, b) => (g.supplies[a] || 0) / want[a] - (g.supplies[b] || 0) / want[b])[0];
           if (!k || !buy(g, k, g.money > 450 + SUPPLIES[k].price * 5 ? 5 : 1)) return;
         }
         w.t = 0; if (practice(w)) tell('level', { w, i });
@@ -168,7 +173,7 @@
     }
     // Totally stuck? Grandma brings what you need for your cheapest recipe.
     if (g.recipes.length ? !inCase(g) && !baking(g) && !g.recipes.some(r => has(g, r)) : (g.supplies.dough || 0) < 1) {
-      const r = g.recipes.slice().sort((a, b) => cost(a) - cost(b))[0], n = r ? needs(r) : { dough: 1 };
+      const r = g.recipes.filter(r => !needs(r).goo).sort((a, b) => cost(a) - cost(b))[0], n = r ? needs(r) : { dough: 1 };
       const short = Object.keys(n).filter(k => (g.supplies[k] || 0) < n[k]), packs = short.reduce((s, k) => s + SUPPLIES[k].price * Math.ceil((n[k] - (g.supplies[k] || 0)) / 10), 0);
       if (g.money < packs) { short.forEach(k => { g.supplies[k] = n[k] * 3; }); tell('gift', {}); }
     }

@@ -18,7 +18,7 @@ Play it at **https://verdeyengames.com/bakery/**, or open `index.html` in a brow
 - **Upgrades:** a bigger sign, display case and kitchen, faster ovens, a longer line and a fancier shop. You can also unlock more toppings, and shiny, drippy glaze to use instead of frosting.
 - **Drive-through:** unlock it for $200 if you want it. Cars order 2 to 4 treats and pay 25% more. Workers who serve customers serve cars too. You can
   close it and open it again for free. Older bakeries don't change unless you unlock it.
-- **Delivery:** unlock it for $500 if you want it. People far away order 2 to 5 treats and pay 50% more. Tap an order to send the scooter, or give workers the job
+- **Delivery:** unlock it for $500 if you want it. People far away order 2 to 5 treats and pay 50% more. Tap an order to send the scooter (buy more scooters in Upgrades, and more people call too), or give workers the job
   "Deliver treats". You get the money when they come back. The moon leaves 3 alien goo! You can close it and open it again for free.
 - **Super fancy things to unlock:** a wedding cake with 4 layers ($800), gold leaf ($1000), and diamond sprinkles ($2500).
 - **Alien goo:** you can't buy it! Only aliens

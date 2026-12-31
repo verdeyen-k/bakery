@@ -102,13 +102,19 @@ test('delivery is only there if you unlock it, and the scooter brings back the m
   for (let i = 0; i < 500; i++) R.step(old, 0.2, rng); assert.equal(old.orders.length, 0); assert.ok(!R.act(old, 'delivery', ['open'])); old.money = 600; assert.ok(R.act(old, 'delivery', ['buy'])); assert.equal(old.money, 100); assert.ok(!R.act(old, 'delivery', ['buy']));
   for (let i = 0; i < 300 && !old.orders.length; i++) R.step(old, 0.2, rng); const o = old.orders[0]; assert.ok(o.n >= 2 && o.n <= 5); old.case[1] = 0; assert.ok(!R.act(old, 'send', [o.place, o.id, o.left]));
   old.orders = [{ ...o, place: 7, n: 3 }, { ...o, place: 0 }]; old.customers = []; old.nextCustomer = 1e9; old.nextOrder = 1e9; old.case[1] = 8; old.delivery = 'closed'; const had = old.money, sold = old.sold, trip = R.act(old, 'send', [7, 1, o.left]); assert.ok(trip); assert.equal(old.case[1], 5); assert.equal(old.money, had);
-  assert.ok(!R.act(old, 'send', [0, 1, o.left])); R.forget(old, 1); assert.equal(old.orders.length, 0); R.invent(old, plain); old.day = 99; const news = []; for (let i = 0; i < 145; i++) news.push(...R.step(old, 0.2, rng)); assert.equal(old.scooter, null);
+  assert.ok(!R.act(old, 'send', [0, 1, o.left])); R.forget(old, 1); assert.equal(old.orders.length, 0); R.invent(old, plain); old.day = 99; const news = []; for (let i = 0; i < 145; i++) news.push(...R.step(old, 0.2, rng)); assert.equal(old.scooters.length, 0);
   assert.equal(news.find(n => n.type === 'home').goo, 3); assert.equal(old.supplies.goo, 3); assert.equal(old.money, had + Math.round(R.price(old, plain) * 3 * R.DELIVERY.more)); assert.equal(old.sold, sold + 3);
 });
 test('workers deliver too, and nothing is lost when one leaves', () => {
   const g = R.create(), rng = seeded(5); g.money = 5000; R.invent(g, plain); R.hire(g, rng); assert.ok(!R.act(g, 'job', [0, 'deliver'])); R.act(g, 'delivery', ['buy']); assert.ok(R.act(g, 'job', [0, 'deliver']));
   let done = 0, away = 0; for (let i = 0; i < 6000; i++) { g.case[1] = 8; g.money = Math.max(g.money, 100); const was = g.workers[0].order; R.step(g, 0.2, rng).forEach(n => { if (n.type === 'home' && n.w) done++; }); if (g.workers[0].order) { away++; assert.ok(!(g.workers[0].nap > 0)); } }
   assert.ok(done > 10 && away > 100, done + ' ' + away); g.workers[0].order = { place: 0, id: 1, n: 3, pay: 9, leaves: 0 }; g.case[1] = 1; R.act(g, 'fire', [0]); assert.equal(g.case[1], 4);
+});
+test('you can buy more scooters, and a trip from an older bakery still comes home', () => {
+  const g = R.create(), rng = () => 0.99, o = { place: 0, id: 1, n: 2, left: 99, max: 99 }; R.invent(g, plain); g.money = 5000; assert.ok(!R.act(g, 'upgrade', ['scooter'])); R.act(g, 'delivery', ['buy']); g.nextOrder = 1e9; g.case[1] = 9;
+  const send = () => { g.orders = [{ ...o }]; return !!R.act(g, 'send', [0, 1, 99]); }; assert.ok(send()); assert.ok(!send()); assert.ok(R.act(g, 'upgrade', ['scooter'])); assert.ok(R.act(g, 'upgrade', ['scooter'])); assert.ok(send()); assert.ok(send()); assert.ok(!send()); assert.equal(g.scooters.length, 3);
+  g.customers = []; g.nextCustomer = 1e9; const had = g.sold; for (let i = 0; i < 60; i++) R.step(g, 0.2, rng); assert.equal(g.scooters.length, 0); assert.equal(g.sold, had + 6);
+  const before = JSON.parse(JSON.stringify(g)); delete before.scooters; delete before.up.scooter; before.scooter = { place: 0, id: 1, n: 2, pay: 50, leaves: 0, t: 0.5 }; const old = R.load(JSON.stringify(before)), cash = old.money; assert.equal(old.scooters.length, 1); assert.equal(old.up.scooter, 0); for (let i = 0; i < 40; i++) R.step(old, 0.2, rng); assert.equal(old.money, cash + 50); assert.equal(old.scooters.length, 0);
 });
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');

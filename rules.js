@@ -16,7 +16,8 @@
     sign: { name: 'Bigger sign', about: 'More customers come', cost: 40, grow: 1.6 }, case: { name: 'Bigger display case', about: 'Holds 6 more treats', cost: 30, grow: 1.45 },
     oven: { name: 'Faster ovens', about: 'Everybody bakes faster', cost: 45, grow: 1.65 }, kitchen: { name: 'Bigger kitchen', about: 'Room for 1 more worker', cost: 80, grow: 1.6 },
     line: { name: 'Longer line', about: '1 more customer can wait', cost: 35, grow: 1.6 }, fancy: { name: 'Fancier shop', about: 'Everything sells for more', cost: 70, grow: 1.75 },
-    alien: { name: 'Alien Attractor', about: 'More aliens and UFOs come', cost: 250, grow: 1.5 }
+    alien: { name: 'Alien Attractor', about: 'More aliens and UFOs come', cost: 250, grow: 1.5 },
+    scooter: { name: 'Another scooter', about: 'Send more deliveries at once, and more people call', cost: 300, grow: 1.6 }
   };
   const DRIVE = { cost: 200, more: 1.25 };   // the drive-through: what it costs, and how much more cars pay
   const DELIVERY = { cost: 500, more: 1.5, orders: 3, goo: 3 };   // delivery: what it costs, how much more people pay, how many orders can wait, and the goo you get from the moon
@@ -30,9 +31,9 @@
 
   function create() {
     return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut', 'cake', 'roll'], tops: ['sprinkles', 'chips'],
-      recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0, alien: 0 }, sad: 0,
+      recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0, alien: 0, scooter: 0 }, sad: 0,
       drive: 'none', nextCar: 5, trophies: [], ufos: 0, woken: 0, leaves: 0, first: null, statue: false,
-      delivery: 'none', orders: [], nextOrder: 4, scooter: null };   // drive: 'none' (not unlocked), 'open' or 'closed'
+      delivery: 'none', orders: [], nextOrder: 4, scooters: [] };   // drive: 'none' (not unlocked), 'open' or 'closed'
   }
 
   // ---------- Recipes ----------
@@ -143,6 +144,7 @@
     const r = all[Math.floor(rng() * all.length)], n = Math.min(2 + Math.floor(rng() * 4), canMake(g, r)), wait = patience(g, r, n) + 30;
     g.orders.push({ place: rng() < lure(g) / 2 ? MOON : Math.floor(rng() * PLACES.length), id: r.id, n, left: wait, max: wait }); return true;
   }
+  const scooters = g => 1 + g.up.scooter, scooterFree = g => g.scooters.length < scooters(g), maxOrders = g => DELIVERY.orders + Math.min(5, g.up.scooter);
   const canSend = (g, o) => (g.case[o.id] || 0) >= o.n;
   function pack(g, i) {
     const o = g.orders[i]; if (!o || !canSend(g, o)) return null;
@@ -180,7 +182,7 @@
       if (!o.bake && !caseFull(g)) { const k = o.queue.findIndex(id => has(g, recipe(g, id))); if (k >= 0) { const r = recipe(g, o.queue.splice(k, 1)[0]); use(g, r); o.bake = { id: r.id, t: 0 }; } }   // skip anything you don't have the supplies for
       if (o.bake) { const r = recipe(g, o.bake.id); o.bake.t += dt / bakeTime(g, r); if (o.bake.t >= 1) { g.case[r.id] = (g.case[r.id] || 0) + 1; o.bake = null; } }
     });
-    if (g.scooter) { g.scooter.t += dt / tripTime(g.scooter); if (g.scooter.t >= 1) { const o = g.scooter; g.scooter = null; tell('home', home(g, o)); } }
+    for (let i = g.scooters.length - 1; i >= 0; i--) { const o = g.scooters[i]; o.t += dt / tripTime(o); if (o.t >= 1) { g.scooters.splice(i, 1); tell('home', home(g, o)); } }
     // Workers
     const each = Math.max(2, Math.floor(room(g) / Math.max(1, menu(g).length)));   // nobody fills the whole case with one thing
     g.workers.forEach((w, i) => {
@@ -220,7 +222,7 @@
     if (menu(g).length && walkers(g).length < lineSize(g)) { g.nextCustomer -= dt; if (g.nextCustomer <= 0) { arrive(g, rng); g.nextCustomer = gap(g) * (0.7 + rng() * 0.6); tell('hello', {}); } }
     if (g.drive === 'open' && menu(g).length && cars(g).length < carSize(g)) { g.nextCar -= dt; if (g.nextCar <= 0) { arrive(g, rng, true); g.nextCar = gap(g) * (1.8 + rng()); tell('car', {}); } }
     for (let i = g.orders.length - 1; i >= 0; i--) { const o = g.orders[i]; o.left -= dt; if (o.left <= 0) { g.orders.splice(i, 1); tell('hungup', { place: o.place }); } }
-    if (g.delivery === 'open' && g.orders.length < DELIVERY.orders) { g.nextOrder -= dt; if (g.nextOrder <= 0) { if (phone(g, rng)) tell('ring', { place: g.orders[g.orders.length - 1].place }); g.nextOrder = Math.max(6, gap(g) * 2.5) * (0.8 + rng() * 0.6); } }
+    if (g.delivery === 'open' && g.orders.length < maxOrders(g)) { g.nextOrder -= dt; if (g.nextOrder <= 0) { if (phone(g, rng)) tell('ring', { place: g.orders[g.orders.length - 1].place }); g.nextOrder = Math.max(6, gap(g) * 2.5) / (1 + 0.3 * Math.min(10, g.up.scooter)) * (0.8 + rng() * 0.6); } }
     // Pay day
     if (g.time >= g.day * DAY) {
       g.day++; let paid = 0;
@@ -258,11 +260,11 @@
       if (g.delivery === 'none' || !['open', 'closed'].includes(to)) return false; g.delivery = to; return true;   // orders that already came can still be sent
     },
     send: (g, [place, id, left]) => {   // finds that order again, because the list may have moved
-      if (g.scooter) return false;
+      if (!scooterFree(g)) return false;
       const i = g.orders.map((o, k) => [k, o]).filter(([, o]) => o.place === place && o.id === id).sort((a, b) => Math.abs(a[1].left - left) - Math.abs(b[1].left - left))[0], o = i && pack(g, i[0]);
-      if (!o) return false; g.scooter = Object.assign(o, { t: 0 }); return o;
+      if (!o) return false; g.scooters.push(Object.assign(o, { t: 0 })); return o;
     },
-    upgrade: (g, [k]) => own(UPGRADES, k) && upgrade(g, k), hire: g => hire(g), settle: (g, [i]) => count(i, g.workers.length) && settle(g, i),
+    upgrade: (g, [k]) => own(UPGRADES, k) && (k !== 'scooter' || g.delivery !== 'none') && upgrade(g, k), hire: g => hire(g), settle: (g, [i]) => count(i, g.workers.length) && settle(g, i),
     job: (g, [i, job]) => { if (!count(i, g.workers.length) || !((['rest', 'serve', 'shop', 'wake'].includes(job) || (job === 'deliver' && g.delivery !== 'none')) || recipe(g, job))) return false; setJob(g, i, job); return true; },
     wake: (g, [i]) => count(i, g.workers.length) && wake(g, i),
     star: (g, [i]) => { if (!count(i, g.workers.length) || g.workers[i].star) return false; g.workers.forEach((w, k) => { w.star = k === i; }); return g.workers[i]; },
@@ -284,12 +286,13 @@
       const all = Object.assign(fresh, g, { up: Object.assign(fresh.up, g.up) });
       all.ovens = { me: (g.ovens && g.ovens.me) || { queue: [], bake: null } };   // friends aren't saved
       fresh.bases.concat(Object.keys(BASES).filter(k => !BASES[k].unlock)).forEach(k => { if (!all.bases.includes(k)) all.bases.push(k); });   // older bakeries get new free treats too
+      if (all.scooter) all.scooters.push(all.scooter); delete all.scooter;   // there used to be only one
       all.recipes.forEach(needs); if (!all.first && all.recipes.length) all.first = copy(all.recipes.reduce((a, b) => (b.id < a.id ? b : a)));   // the oldest recipe an older bakery still has
       return all;
     } catch (e) { return null; }
   }
 
-  const api = { DELIVERY, PLACES, canSend, tripTime, fire, TROPHIES, worth, wake, asleep, patience, DAY, NAMES, DRIVE, walkers, cars, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
+  const api = { scooters, scooterFree, DELIVERY, PLACES, canSend, tripTime, fire, TROPHIES, worth, wake, asleep, patience, DAY, NAMES, DRIVE, walkers, cars, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
     maxWorkers, hireCost, speed, wage, wages, hire, setJob, settle, act, toLevel, lineSize, gap, canServe, serve, step, load };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

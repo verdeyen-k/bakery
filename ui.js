@@ -110,7 +110,7 @@
   function coast(dt) {
     G.time += dt; G.customers.forEach(c => { c.left = Math.max(0, c.left - dt); });
     Object.values(G.ovens).forEach(o => { if (o.bake) o.bake.t = Math.min(1, o.bake.t + dt / R.bakeTime(G, R.recipe(G, o.bake.id))); });
-    G.orders.forEach(o => { o.left = Math.max(0, o.left - dt); }); if (G.scooter) G.scooter.t = Math.min(1, G.scooter.t + dt / R.tripTime(G.scooter));
+    G.orders.forEach(o => { o.left = Math.max(0, o.left - dt); }); G.scooters.forEach(o => { o.t = Math.min(1, o.t + dt / R.tripTime(o)); });
     G.workers.forEach(w => { if (w.order && !w.strike) w.t = Math.min(1, w.t + dt * R.speed(w) / R.tripTime(w.order)); });
     G.workers.forEach(w => { if (w.making && !w.strike && !(w.nap > 0)) w.t = Math.min(1, w.t + dt * R.speed(w) / R.bakeTime(G, R.recipe(G, w.making))); });
   }
@@ -178,13 +178,14 @@
     part('case', G.recipes.map(r => [r.id, G.case[r.id] || 0]), () => G.recipes.filter(r => G.case[r.id]).map(r => { const s = el('div', 'slot'); s.title = title(r); s.append(Art.treatPic(r), el('b', '', G.case[r.id])); return s; }));
 
     $('cups').textContent = `🏆 ${G.trophies.length}`; $('cups').classList.toggle('on', tab === 'trophies');
-    const trips = (G.scooter ? [['🛵', G.scooter, () => G.scooter && G.scooter.t]] : []).concat(G.workers.map((w, i) => w.order && [WORKERS[w.face] || WORKERS[0], w.order, () => G.workers[i] && G.workers[i].t]).filter(Boolean));
+    const trips = G.scooters.map(o => ['🛵', o, () => o.t]).concat(G.workers.map((w, i) => w.order && [WORKERS[w.face] || WORKERS[0], w.order, () => G.workers[i] && G.workers[i].t]).filter(Boolean));
     $('deliver').hidden = G.delivery !== 'open' && !G.orders.length && !trips.length;
     if (!$('deliver').hidden) {
-      part('orders', [G.orders.map(o => [o.place, o.id, o.n, R.canSend(G, o)]), !!G.scooter], () => G.orders.length ? G.orders.map((o, i) => {
-        const r = R.recipe(G, o.id), ok = R.canSend(G, o) && !G.scooter, b = btn('', () => { const now = G.orders[i]; if (now) go('send', now.place, now.id, now.left); }, 'cust'), say = el('span', 'bubble'); b.disabled = !ok;
+      const total = R.scooters(G); $('delivtitle').textContent = `Delivery · 🛵 ${Math.max(0, total - G.scooters.length)} of ${total} ready`;
+      part('orders', [G.orders.map(o => [o.place, o.id, o.n, R.canSend(G, o)]), R.scooterFree(G)], () => G.orders.length ? G.orders.map((o, i) => {
+        const r = R.recipe(G, o.id), ok = R.canSend(G, o) && R.scooterFree(G), b = btn('', () => { const now = G.orders[i]; if (now) go('send', now.place, now.id, now.left); }, 'cust'), say = el('span', 'bubble'); b.disabled = !ok;
         say.append(Art.treatPic(r)); if (o.n > 1) say.append(el('b', '', '×' + o.n));
-        b.append(say, el('span', 'face', R.PLACES[o.place][1]), bar(), el('span', 'tag', ok ? 'Tap to send!' : R.canSend(G, o) ? 'Scooter is out' : 'Waiting...')); b.setAttribute('aria-label', `${cap(R.PLACES[o.place][0])} wants ${o.n} ${title(r)} delivered`); return b;
+        b.append(say, el('span', 'face', R.PLACES[o.place][1]), bar(), el('span', 'tag', ok ? 'Tap to send!' : R.canSend(G, o) ? (R.scooters(G) > 1 ? 'Scooters are out' : 'Scooter is out') : 'Waiting...')); b.setAttribute('aria-label', `${cap(R.PLACES[o.place][0])} wants ${o.n} ${title(r)} delivered`); return b;
       }) : [el('div', 'empty', 'Nobody is calling right now...')]);
       $('orders').querySelectorAll('.cust').forEach((e, i) => { if (G.orders[i]) setBar(e, G.orders[i].left / G.orders[i].max); });
       part('trips', trips.map(([who, o]) => [who, o.place, o.pay]), () => trips.map(([who, o]) => { const s = el('span', 'trip'); s.append(el('span', '', who), bar(), el('span', '', `${R.PLACES[o.place][1]} $${o.pay}`)); return s; }));
@@ -269,7 +270,7 @@
         grid.append(shopCard(el('span', 'face', '🚗'), 'Drive-through', about, false, d === 'none' ? costBtn('Unlock', R.DRIVE.cost, () => go('drive', 'buy')) : btn(d === 'open' ? 'Close it' : 'Open it', () => go('drive', d === 'open' ? 'closed' : 'open'))));
         const v = G.delivery, what = v === 'none' ? 'People far away order treats and pay 50% more. Only if you want it!' : v === 'open' ? 'Open! People far away order treats and pay 50% more.' : 'Closed. Nobody new will call.';
         grid.append(shopCard(el('span', 'face', '🛵'), 'Delivery', what, false, v === 'none' ? costBtn('Unlock', R.DELIVERY.cost, () => go('delivery', 'buy')) : btn(v === 'open' ? 'Close it' : 'Open it', () => go('delivery', v === 'open' ? 'closed' : 'open'))));
-        Object.entries(R.UPGRADES).forEach(([k, u]) => grid.append(shopCard(null, u.name + (G.up[k] ? ` (level ${G.up[k]})` : ''), u.about, false, costBtn('Upgrade', R.upCost(G, k), () => go('upgrade', k))))); return [el('b', '', `Treats sold: ${G.sold}`), grid]; }
+        Object.entries(R.UPGRADES).filter(([k]) => k !== 'scooter' || v !== 'none').forEach(([k, u]) => grid.append(shopCard(null, u.name + (G.up[k] ? ` (level ${G.up[k]})` : ''), u.about, false, costBtn('Upgrade', R.upCost(G, k), () => go('upgrade', k))))); return [el('b', '', `Treats sold: ${G.sold}`), grid]; }
     }
   };
 

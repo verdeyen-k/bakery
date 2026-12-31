@@ -154,7 +154,7 @@
         <li>Tap the 🏆 to see your <b>trophies</b>.</li>
         <li>Workers get <b>paid</b> at the end of every day. If you can't pay, they stop working.</li>
         <li>Unlock a <b>drive-through</b> in Upgrades if you want one. Cars buy more treats and pay more. You can close it any time. </li>
-        <li>Unlock <b>delivery</b> in Upgrades if you want it. Tap an order to send the scooter 🛵, or give workers the job <b>Deliver treats</b>. The moon 🌙 pays with alien goo too!</li>
+        <li>Unlock <b>delivery</b> in Upgrades if you want it. Tap an order to send a scooter 🛵 (you can buy more in Upgrades), or give workers the job <b>Deliver treats</b>. The moon 🌙 pays with alien goo too!</li>
         <li>Sell to <b>aliens</b> to get <b>alien goo</b>! You can't buy it. An alien in line leaves 1, and a UFO at the drive-through leaves 3. Get the <b>Alien Attractor</b> in Upgrades to see more of them.</li>
         <li>Upgrade your bakery and keep growing it forever. It saves by itself.</li>
         <li><b>With friends:</b> everybody has their own oven and shares the same bakery and money. The bakery belongs to whoever opened it.</li>
@@ -170,7 +170,7 @@
       <div id="line"></div>
       <div id="casebox"><h2 id="casetitle"></h2><div id="case"></div></div>
       <div id="drive" hidden><h2>Drive-through</h2><div id="cars"></div></div>
-      <div id="deliver" hidden><h2>Delivery</h2><div id="orders"></div><div id="trips"></div></div>
+      <div id="deliver" hidden><h2 id="delivtitle">Delivery</h2><div id="orders"></div><div id="trips"></div></div>
       <div id="statue" hidden></div>
     </div>
     <div id="news" role="status"></div>
@@ -196,7 +196,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script>
   // Is there a newer version than the one this browser remembered? Then get it. (Change VERSION, version.txt and every ?v= together.)
-  const VERSION = '11';
+  const VERSION = '12';
   function newest() {
     if (!location.protocol.startsWith('http')) return;
     fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : VERSION).then(t => {
@@ -206,9 +206,9 @@
   }
   newest();
 </script>
-<script src="rules.js?v=11"></script>
-<script src="art.js?v=11"></script>
-<script src="online.js?v=11"></script>
-<script src="ui.js?v=11"></script>
+<script src="rules.js?v=12"></script>
+<script src="art.js?v=12"></script>
+<script src="online.js?v=12"></script>
+<script src="ui.js?v=12"></script>
 </body>
 </html>

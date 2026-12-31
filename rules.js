@@ -28,7 +28,7 @@
   function create() {
     return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut', 'cake', 'roll'], tops: ['sprinkles', 'chips'],
       recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0, alien: 0 }, sad: 0,
-      drive: 'none', nextCar: 5, trophies: [], ufos: 0, woken: 0 };   // drive: 'none' (not unlocked), 'open' or 'closed'
+      drive: 'none', nextCar: 5, trophies: [], ufos: 0, woken: 0, leaves: 0 };   // drive: 'none' (not unlocked), 'open' or 'closed'
   }
 
   // ---------- Recipes ----------
@@ -126,7 +126,7 @@
   function serve(g, i) {
     const c = g.customers[i]; if (!c || !canServe(g, c)) return null;
     const paid = Math.round(price(g, recipe(g, c.id)) * c.n * (c.car ? DRIVE.more : 1)), tip = c.left > c.max / 2 ? Math.ceil(paid * 0.12) : 0;
-    g.case[c.id] -= c.n; g.customers.splice(i, 1); g.money += paid + tip; g.sold += c.n; if (c.car && c.face % 12 === UFO) g.ufos++;
+    g.case[c.id] -= c.n; g.customers.splice(i, 1); g.money += paid + tip; g.sold += c.n; g.leaves += (needs(recipe(g, c.id)).gold || 0) * c.n; if (c.car && c.face % 12 === UFO) g.ufos++;
     const goo = gooFrom(c); if (goo) { if (!g.tops.includes('goo')) g.tops.push('goo'); g.supplies.goo = (g.supplies.goo || 0) + goo; return { paid, tip, goo }; }
     return { paid, tip };
   }
@@ -141,7 +141,8 @@
     book: T('📖', 'Recipe Book', 'Have 10 recipes', g => g.recipes.length >= 10), team: T('👩‍🍳', 'Big Team', 'Have 10 workers', g => g.workers.length >= 10), huge: T('🏭', 'Gigantic Team', 'Have 20 workers', g => g.workers.length >= 20), star: T('⭐', 'Gold Star', 'Pick an Employee of the Month', g => g.workers.some(w => w.star)),
     pro: T('🎓', 'Master Baker', 'Get a worker to level 10', g => g.workers.some(w => w.level >= 10)), wake: T('⏰', 'Wake Up!', 'Wake up 10 sleepy workers', g => g.woken >= 10),
     alien: T('👽', 'Hello, Alien', 'Get alien goo', g => g.tops.includes('goo')), ufo: T('🛸', 'First UFO', 'Sell to a UFO', g => g.ufos >= 1), ufos: T('🌌', 'Space Bakery', 'Sell to 50 UFOs', g => g.ufos >= 50),
-    wedding: T('💒', 'Just Married', 'Make up a wedding cake', g => g.recipes.some(r => r.base === 'wedding')), goo: T('🟢', 'Goo Goo Goo', 'Make up a wedding cake with 14 alien goo', g => g.recipes.some(r => r.base === 'wedding' && needs(r).goo === MAX_TOPS))
+    wedding: T('💒', 'Just Married', 'Make up a wedding cake', g => g.recipes.some(r => r.base === 'wedding')), goo: T('🟢', 'Goo Goo Goo', 'Make up a wedding cake with 14 alien goo', g => g.recipes.some(r => r.base === 'wedding' && needs(r).goo === MAX_TOPS)),
+    xmas: T('🎄', 'Merry Christmas', 'Sell 5 gold leaves on your treats', g => g.leaves >= 5)
   };
 
   // ---------- Time ----------

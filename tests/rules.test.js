@@ -80,13 +80,17 @@ test('customers wait long enough for fancy orders', () => {
 test('trophies come once, and old bakeries get the ones they earned', () => {
   const g = R.create(); R.invent(g, plain); delete g.trophies; delete g.ufos; delete g.woken; Object.assign(g, { day: 156, time: 155.5 * 60, sold: 1200, money: 9000 }); g.up.alien = 15;
   const old = R.load(JSON.stringify(g)), n = R.step(old, 0.2, seeded(1)).filter(n => n.type === 'trophy'); assert.equal(n.length, 1); ['day100', 'sold1000', 'richer'].forEach(k => assert.ok(old.trophies.includes(k), k)); assert.ok(!old.trophies.includes('ufo'));
-  assert.ok(!R.step(old, 0.2, seeded(1)).some(n => n.type === 'trophy')); old.customers = [{ face: 23, id: 1, n: 1, left: 9, max: 9, car: true }]; old.case[1] = 3; R.serve(old, 0); assert.deepEqual(R.step(old, 0.2, seeded(1)).find(n => n.type === 'trophy').won, ['alien', 'ufo']); assert.equal(Object.keys(R.TROPHIES).length, 21);
+  assert.ok(!R.step(old, 0.2, seeded(1)).some(n => n.type === 'trophy')); old.customers = [{ face: 23, id: 1, n: 1, left: 9, max: 9, car: true }]; old.case[1] = 3; R.serve(old, 0); assert.deepEqual(R.step(old, 0.2, seeded(1)).find(n => n.type === 'trophy').won, ['alien', 'ufo']); assert.equal(Object.keys(R.TROPHIES).length, 22);
 });
 test('a worker can have the job of waking up the others', () => {
   const g = R.create(), rng = seeded(12); g.money = 1e9; g.up.kitchen = 16; for (let i = 0; i < 18; i++) R.hire(g, rng); g.workers.forEach(w => { w.job = 'serve'; }); assert.ok(R.act(g, 'job', [0, 'wake']));
   let naps = 0; const run = () => { let s = 0; naps = 0; for (let i = 0; i < 30000; i++) { R.step(g, 0.2, rng).forEach(n => { if (n.type === 'nap' && n.i === 0) naps++; }); s += R.asleep(g) * 0.2; } return Math.round(s); };
   const helped = run(); assert.ok(naps > 0); R.act(g, 'job', [0, 'serve']); const alone = run(); console.log(`# seconds asleep in 100 minutes: ${helped} with a waker, ${alone} without`); assert.ok(helped * 2 < alone);
   g.workers.forEach(w => { w.nap = 0; }); g.workers[3].nap = 20; R.act(g, 'job', [0, 'wake']); for (let i = 0; i < 20; i++) R.step(g, 0.2, () => 0.99); assert.equal(R.asleep(g), 0);
+});
+test('selling 5 gold leaves is a Merry Christmas', () => {
+  const g = R.create(); g.tops.push('gold'); g.supplies.gold = 9; R.invent(g, { base: 'cookie', frosting: null, tops: [['gold', 50, 50, 0], ['gold', 40, 40, 0]] }); delete g.leaves; const old = R.load(JSON.stringify(g)), rng = () => 0.99;
+  const sell = n => { old.case[1] = n; old.customers = [{ face: 1, id: 1, n, left: 9, max: 9 }]; assert.ok(R.serve(old, 0)); R.step(old, 0.01, rng); }; sell(2); assert.equal(old.leaves, 4); assert.ok(!old.trophies.includes('xmas')); sell(1); assert.ok(old.trophies.includes('xmas'));
 });
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');

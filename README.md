@@ -12,7 +12,7 @@ Play it at **https://verdeyengames.com/bakery/**, or open `index.html` in a brow
 - **Workers** remake a recipe again and again. They can also serve customers or buy supplies. New workers make silly mistakes, but they get better with practice.
 - **Employee of the Month:** give one worker a ⭐ and they work 50% faster. You can give it to somebody else any time.
 - **Sleepy workers:** workers fall asleep sometimes. Wake them up in Workers, or wait 25 seconds, or give a worker the job "Wake up workers" (they fall asleep sometimes too!). Dumpling is the sleepiest! The Employee of the Month never sleeps.
-- **Trophies:** tap the 🏆 to see all 21 and how to get them.
+- **Trophies:** tap the 🏆 to see all 22 and how to get them.
 - **Fancy orders:** customers wait longer when their order takes a long time to bake.
 - **Pay day** is at the end of every day (60 seconds). If you can't pay a worker, they stop until you do.
 - **Upgrades:** a bigger sign, display case and kitchen, faster ovens, a longer line and a fancier shop. You can also unlock more toppings, and shiny, drippy glaze to use instead of frosting.

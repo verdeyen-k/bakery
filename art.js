@@ -18,8 +18,11 @@
       body: make(p => { p.moveTo(22, 58); p.quadraticCurveTo(14, 40, 32, 34); p.quadraticCurveTo(50, 20, 68, 34); p.quadraticCurveTo(86, 40, 78, 58); p.closePath(); }),
       ice: make(p => { p.moveTo(20, 62); p.bezierCurveTo(6, 58, 10, 44, 22, 44); p.bezierCurveTo(14, 34, 24, 28, 32, 28); p.bezierCurveTo(30, 16, 44, 14, 50, 6); p.bezierCurveTo(56, 14, 70, 16, 68, 28); p.bezierCurveTo(76, 28, 86, 34, 78, 44); p.bezierCurveTo(90, 44, 94, 58, 80, 62); p.closePath(); })
     },
-    cake: { body: make(p => { p.rect(26, 20, 48, 32); p.rect(10, 50, 80, 40); }), ice: make(p => { p.rect(26, 20, 48, 32); p.rect(10, 50, 80, 40); }) }
   };
+  // Cakes are made of layers: [x, y, width, height]
+  const LAYERS = { cake: [[26, 20, 48, 32], [10, 50, 80, 40]], wedding: [[38, 13, 24, 19], [28, 31, 44, 19], [18, 49, 64, 20], [8, 68, 84, 22]] };
+  Object.keys(LAYERS).forEach(k => { const all = make(p => LAYERS[k].forEach(l => p.rect(...l))); SHAPES[k] = { body: all, ice: all }; });
+
 
   // Cinnamon roll: a spiral of dough. The end of the dough sticks out a little on the side.
   const curl = (p, from, to, turns, cx, cy) => { for (let i = 0; i <= 120; i++) { const t = i / 120, a = t * turns * Math.PI * 2, r = from + (to - from) * t; p[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } };
@@ -31,6 +34,7 @@
   SHAPES.donut.glaze = make(p => { blob(p, 50, 50, 39.5, 6, 1.8); p.moveTo(67, 50); p.arc(50, 50, 17, 0, 7); });
   SHAPES.cupcake.glaze = make(p => { p.moveTo(20, 46); p.quadraticCurveTo(20, 37, 32, 34); p.quadraticCurveTo(50, 20, 68, 34); p.quadraticCurveTo(80, 37, 80, 46); drip(p, 20, 80, 46, [7, 12, 6, 10, 8]); p.closePath(); });
   SHAPES.cake.glaze = make(p => { p.moveTo(26, 20); p.lineTo(74, 20); drip(p, 26, 74, 28, [9, 15, 8, 13]); p.closePath(); p.moveTo(10, 50); p.lineTo(90, 50); drip(p, 10, 90, 59, [12, 20, 10, 17, 22, 11]); p.closePath(); });
+  SHAPES.wedding.glaze = make(p => LAYERS.wedding.forEach(([x, y, w], i) => { p.moveTo(x, y); p.lineTo(x + w, y); drip(p, x, x + w, y + 5, [[6, 9, 5], [8, 5, 10, 6], [6, 11, 7, 9, 5], [10, 6, 12, 8, 13, 7]][i]); p.closePath(); }));
 
   const TOPS = {
     glaze(c) { c.fillStyle = '#ff9fd0'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.moveTo(-9, -4); c.quadraticCurveTo(0, -10, 9, -4); c.bezierCurveTo(9, 4, 5, 4, 5, 0); c.bezierCurveTo(5, 11, 0, 11, 0, 1); c.bezierCurveTo(0, 6, -4, 6, -4, 0); c.bezierCurveTo(-4, 8, -9, 8, -9, -4); c.fill(); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-6, -4.5); c.quadraticCurveTo(-2, -7, 2, -6.5); c.stroke(); },
@@ -43,6 +47,9 @@
     star(c) { c.fillStyle = '#ffd21f'; c.strokeStyle = LINE; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3.4 : 7.5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); },
     candle(c) { c.fillStyle = '#7ecbff'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.rect(-2.2, -9, 4.4, 14); c.fill(); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 1.4; [-5, -1, 3].forEach(y => { c.beginPath(); c.moveTo(-2, y + 1.5); c.lineTo(2, y - 1.5); c.stroke(); }); c.fillStyle = '#ff9d1f'; c.beginPath(); c.moveTo(0, -18); c.quadraticCurveTo(5, -11, 0, -9.5); c.quadraticCurveTo(-5, -11, 0, -18); c.fill(); c.fillStyle = '#ffe66b'; c.beginPath(); c.arc(0, -11.5, 1.4, 0, 7); c.fill(); },
     gem(c) { c.fillStyle = '#5ff0e0'; c.strokeStyle = LINE; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-7, -2); c.lineTo(-4, -6); c.lineTo(4, -6); c.lineTo(7, -2); c.lineTo(0, 7); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(-7, -2); c.lineTo(7, -2); c.moveTo(-2.5, -2); c.lineTo(0, 6); c.lineTo(2.5, -2); c.stroke(); },
+    gold(c) { c.fillStyle = '#f5b800'; c.strokeStyle = '#8a5a00'; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); [[-7, -2], [-3, -6], [1, -4], [5, -7], [8, -1], [4, 2], [6, 6], [0, 5], [-4, 7], [-5, 2]].forEach(([x, y]) => c.lineTo(x, y)); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#fff2a8'; c.beginPath(); [[-4, -1], [-2, -4], [2, -2], [0, 2]].forEach(([x, y]) => c.lineTo(x, y)); c.closePath(); c.fill(); },
+    diamond(c, seed) { for (let i = 0; i < 5; i++) { const a = (seed + i * 137.5) * Math.PI / 180, d = i ? 5.5 : 0; c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.rotate(a); c.fillStyle = i % 2 ? '#ffffff' : '#bdf3ff'; c.strokeStyle = '#33688f'; c.lineWidth = 0.9; c.lineJoin = 'round'; c.beginPath(); c.moveTo(0, -3.4); c.lineTo(2.5, 0); c.lineTo(0, 3.4); c.lineTo(-2.5, 0); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-2.5, 0); c.lineTo(2.5, 0); c.stroke(); c.restore(); } },
+    goo(c) { c.fillStyle = 'rgba(120,255,60,.35)'; c.beginPath(); c.arc(0, 1, 10, 0, 7); c.fill(); c.fillStyle = '#6fe32b'; c.strokeStyle = '#24600c'; c.lineWidth = 1; c.beginPath(); c.moveTo(-7, 0); c.bezierCurveTo(-7, -8, 7, -8, 7, 0); c.bezierCurveTo(7, 7, 4, 7, 4, 3); c.bezierCurveTo(4, 11, -1, 11, -1, 4); c.bezierCurveTo(-1, 8, -7, 8, -7, 0); c.fill(); c.stroke(); c.fillStyle = '#111'; [-2.8, 2.8].forEach(x => { c.beginPath(); c.ellipse(x, -1.5, 1.4, 2.1, x > 0 ? 0.4 : -0.4, 0, 7); c.fill(); }); },
     dough(c) { c.fillStyle = '#f3d6a2'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.ellipse(0, 1, 9, 6.5, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-4, -1); c.quadraticCurveTo(0, -3.5, 3, 0); c.stroke(); },
     frosting(c) { c.fillStyle = '#ff8fc0'; c.strokeStyle = LINE; c.lineWidth = 1; [[0, 5, 8.5, 3.6], [0, 0, 6.2, 3.4], [0, -4.5, 3.6, 3]].forEach(([x, y, w, h]) => { c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill(); c.stroke(); }); }
   };
@@ -50,7 +57,7 @@
 
   function top(c, [kind, x, y, turn, color], big) { c.save(); c.translate(x, y); if (big) c.scale(big, big); if (TURNS[kind]) c.rotate((turn % 60 - 30) * Math.PI / 180); TOPS[kind](c, turn, color); c.restore(); }
   function treat(c, r) {
-    const s = SHAPES[r.base], ice = r.frosting == null ? null : COLORS[r.frosting][1], cake = r.base === 'cake';
+    const s = SHAPES[r.base], ice = r.frosting == null ? null : COLORS[r.frosting][1], layers = LAYERS[r.base], cake = !!layers;
     c.lineJoin = 'round'; c.strokeStyle = LINE; c.lineWidth = 2.4;
     if (cake) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(50, 90, 48, 6, 0, 0, 7); c.fill(); c.stroke(); }
     if (r.base === 'cupcake') {
@@ -58,13 +65,13 @@
       c.fillStyle = '#58c4c0'; c.beginPath(); c.moveTo(18, 56); c.lineTo(82, 56); c.lineTo(73, 95); c.lineTo(27, 95); c.closePath(); c.fill(); c.stroke(); c.lineWidth = 1.2; [30, 40, 50, 60, 70].forEach(x => { c.beginPath(); c.moveTo(x, 58); c.lineTo(50 + (x - 50) * 0.75, 94); c.stroke(); }); c.lineWidth = 2.4;
     } else { c.fillStyle = cake ? '#edbd78' : '#dda05b'; c.fill(s.body, 'evenodd'); c.stroke(s.body); if (r.base === 'cookie' && !ice) { c.fillStyle = 'rgba(120,70,30,.35)'; [[34, 36], [62, 30], [70, 58], [42, 66], [52, 48], [28, 56]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); }); } }
     if (r.base === 'roll') { c.save(); c.lineCap = 'round'; c.strokeStyle = '#8a4a1f'; c.lineWidth = 4.5; c.stroke(s.curl); c.strokeStyle = '#b8692f'; c.lineWidth = 1.6; c.stroke(s.curl); c.restore(); }
-    if (cake && !ice) { c.fillStyle = '#c98b48'; c.fillRect(27, 34, 46, 4); c.fillRect(11, 67, 78, 5); }
+    if (cake && !ice) { c.fillStyle = '#c98b48'; layers.forEach(([x, y, w, h]) => c.fillRect(x + 1, y + h * 0.43, w - 2, h * 0.13)); }
     if (ice && r.glaze) {
       c.save(); c.globalAlpha = 0.86; c.fillStyle = ice; c.fill(s.glaze, 'evenodd'); c.restore(); c.lineWidth = 1.4; c.stroke(s.glaze);
       c.save(); c.clip(s.glaze, 'evenodd'); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineCap = 'round'; c.lineWidth = 4;   // extra shiny
       const shine = { cookie: [[50, 50, 30, 3.5, 4.5], [50, 50, 30, 4.75, 4.9]], donut: [[50, 50, 32, 3.4, 4.5], [50, 50, 32, 4.75, 4.9], [50, 50, 32, 0.5, 1]], roll: [[50, 50, 30, 3.5, 4.4], [50, 50, 30, 4.65, 4.8]], cupcake: [[50, 58, 27, 3.9, 4.7], [50, 58, 27, 4.95, 5.05]] }[r.base];
       if (r.base === 'roll') { c.save(); c.globalAlpha = 0.35; c.strokeStyle = '#6b3512'; c.lineWidth = 3; c.stroke(s.curl); c.restore(); }   // the swirl shows through
-      if (shine) shine.forEach(a => { c.beginPath(); c.arc(...a); c.stroke(); }); else [[31, 25, 48], [53, 25, 56], [16, 55, 42], [48, 55, 52]].forEach(([x, y, x2]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y); c.stroke(); });
+      if (shine) shine.forEach(a => { c.beginPath(); c.arc(...a); c.stroke(); }); else layers.flatMap(([x, y, w]) => [[x + 5, y + 4, x + w * 0.42], [x + w * 0.52, y + 4, x + w * 0.57]]).forEach(([x, y, x2]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y); c.stroke(); });
       c.restore();
     } else if (ice) {
       c.fillStyle = ice; c.fill(s.ice, 'evenodd'); c.lineWidth = 1.8; c.stroke(s.ice);
@@ -73,9 +80,10 @@
       else if (r.base === 'cookie') c.arc(50, 50, 27, 3.5, 4.5); else if (r.base === 'donut') c.arc(50, 50, 31, 3.5, 4.6);
       else if (r.base === 'cupcake') { c.moveTo(24, 50); c.quadraticCurveTo(50, 58, 74, 48); c.moveTo(35, 33); c.quadraticCurveTo(50, 39, 64, 32); }
       c.stroke();
-      if (cake) { c.fillStyle = 'rgba(255,255,255,.45)'; [[26, 20, 6], [10, 50, 10]].forEach(([x, y, n]) => { for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x + 4 + i * 8, y, 5 + (i % 3) * 1.4, 0, 7); c.fill(); } }); }
+      if (cake) { c.fillStyle = 'rgba(255,255,255,.45)'; layers.map(([x, y, w]) => [x, y, w / 8]).forEach(([x, y, n]) => { for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x + 4 + i * 8, y, 5 + (i % 3) * 1.4, 0, 7); c.fill(); } }); }
       c.restore();
     }
+    if (r.base === 'wedding') { c.fillStyle = '#ff4f7b'; c.strokeStyle = LINE; c.lineWidth = 1.2; [[46.5, 7], [53.5, 7]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y + 5); c.bezierCurveTo(x - 7, y, x - 3.5, y - 5, x, y - 1.5); c.bezierCurveTo(x + 3.5, y - 5, x + 7, y, x, y + 5); c.fill(); c.stroke(); }); }   // two hearts on top
     r.tops.forEach(t => top(c, t));
   }
   const tester = document.createElement('canvas').getContext('2d');

@@ -8,9 +8,10 @@
     glaze: { name: 'Glaze', price: 9, unlock: 50, top: true, coat: true },   // goes on instead of frosting
     chips: { name: 'Chocolate chips', price: 7, unlock: 0, top: true }, cherry: { name: 'Cherries', price: 11, unlock: 25, top: true }, berry: { name: 'Strawberries', price: 13, unlock: 45, top: true },
     cream: { name: 'Whipped cream', price: 12, unlock: 60, top: true }, mallow: { name: 'Marshmallows', price: 9, unlock: 80, top: true }, star: { name: 'Candy stars', price: 16, unlock: 120, top: true },
-    candle: { name: 'Candles', price: 14, unlock: 160, top: true }, gem: { name: 'Sugar gems', price: 30, unlock: 400, top: true }
+    candle: { name: 'Candles', price: 14, unlock: 160, top: true }, gem: { name: 'Sugar gems', price: 30, unlock: 400, top: true },
+    gold: { name: 'Gold leaf', price: 60, unlock: 1000, top: true }, diamond: { name: 'Diamond sprinkles', price: 100, unlock: 2500, top: true }, goo: { name: 'Alien goo', price: 150, unlock: 5000, top: true }   // aliens bring goo too
   };
-  const BASES = { cookie: { name: 'Cookie', dough: 1, frosting: 1, unlock: 0 }, cupcake: { name: 'Cupcake', dough: 1, frosting: 1, unlock: 0 }, donut: { name: 'Donut', dough: 1, frosting: 1, unlock: 0 }, cake: { name: 'Cake', dough: 4, frosting: 3, unlock: 0 }, roll: { name: 'Cinnamon Roll', dough: 2, frosting: 1, unlock: 0 } };
+  const BASES = { cookie: { name: 'Cookie', dough: 1, frosting: 1, unlock: 0 }, cupcake: { name: 'Cupcake', dough: 1, frosting: 1, unlock: 0 }, donut: { name: 'Donut', dough: 1, frosting: 1, unlock: 0 }, cake: { name: 'Cake', dough: 4, frosting: 3, unlock: 0 }, roll: { name: 'Cinnamon Roll', dough: 2, frosting: 1, unlock: 0 }, wedding: { name: 'Wedding Cake', dough: 10, frosting: 8, unlock: 800 } };
   const UPGRADES = {
     sign: { name: 'Bigger sign', about: 'More customers come', cost: 40, grow: 1.6 }, case: { name: 'Bigger display case', about: 'Holds 6 more treats', cost: 30, grow: 1.45 },
     oven: { name: 'Faster ovens', about: 'Everybody bakes faster', cost: 45, grow: 1.65 }, kitchen: { name: 'Bigger kitchen', about: 'Room for 1 more worker', cost: 80, grow: 1.6 },
@@ -39,7 +40,8 @@
   }
   const cost = r => Object.entries(needs(r)).reduce((s, [k, n]) => s + SUPPLIES[k].price / 10 * n, 0);
   const price = (g, r) => Math.round((cost(r) * 2.1 + 2.5) * Math.pow(1.15, g.up.fancy));
-  const bakeTime = (g, r) => (4 + cost(r) * 0.45) / Math.pow(1.12, g.up.oven);
+  // Fancier treats take longer, but the super expensive ones don't take forever.
+  const bakeTime = (g, r) => (4 + Math.min(40, cost(r)) * 0.45 + Math.max(0, cost(r) - 40) * 0.08) / Math.pow(1.12, g.up.oven);
   const has = (g, r) => Object.entries(needs(r)).every(([k, n]) => (g.supplies[k] || 0) >= n);
   const missing = (g, r) => Object.entries(needs(r)).filter(([k, n]) => (g.supplies[k] || 0) < n).map(([k]) => k);
   const recipe = (g, id) => g.recipes.find(r => r.id === id);
@@ -106,11 +108,14 @@
     const n = car ? 2 + Math.floor(rng() * 3) : 1 + Math.floor(rng() * (1 + g.up.sign / 4)), wait = 45 + 5 * n;
     g.customers.push({ face: Math.floor(rng() * FACES), id: pick[Math.floor(rng() * pick.length)].id, n: Math.min(n, 6), left: wait, max: wait, car: !!car });
   }
+  // Aliens leave alien goo: 3 from the UFO (the 12th kind of car) and 1 from an alien who walks in (face 18)
+  const UFO = 11, ALIEN = 18, gooFrom = c => c.car ? (c.face % 12 === UFO ? 3 : 0) : c.face === ALIEN ? 1 : 0;
   const canServe = (g, c) => (g.case[c.id] || 0) >= c.n;
   function serve(g, i) {
     const c = g.customers[i]; if (!c || !canServe(g, c)) return null;
     const paid = Math.round(price(g, recipe(g, c.id)) * c.n * (c.car ? DRIVE.more : 1)), tip = c.left > c.max / 2 ? Math.ceil(paid * 0.12) : 0;
     g.case[c.id] -= c.n; g.customers.splice(i, 1); g.money += paid + tip; g.sold += c.n;
+    const goo = gooFrom(c); if (goo) { if (!g.tops.includes('goo')) g.tops.push('goo'); g.supplies.goo = (g.supplies.goo || 0) + goo; return { paid, tip, goo }; }
     return { paid, tip };
   }
 
@@ -143,7 +148,7 @@
         else {
           const want = {}; menu(g).forEach(r => Object.entries(needs(r)).forEach(([k, n]) => { want[k] = Math.max(want[k] || 0, n); }));
           const k = Object.keys(want).filter(k => (g.supplies[k] || 0) < want[k] * 3 + 6).sort((a, b) => (g.supplies[a] || 0) / want[a] - (g.supplies[b] || 0) / want[b])[0];
-          if (!k || !buy(g, k, g.money > 600 ? 5 : 1)) return;
+          if (!k || !buy(g, k, g.money > 450 + SUPPLIES[k].price * 5 ? 5 : 1)) return;
         }
         w.t = 0; if (practice(w)) tell('level', { w, i });
       } else if (typeof w.job === 'number') {

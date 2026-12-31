@@ -20,7 +20,7 @@ test('customers only order your recipes, and pay when you serve them', () => {
   assert.equal(g.money, before + s.paid + s.tip); assert.equal(R.serve(g, 0), null);
 });
 test('everybody has donuts, cakes and cinnamon rolls, even in older bakeries', () => {
-  const g = R.create(); const all = Object.keys(R.BASES); assert.deepEqual(g.bases, all); g.bases = ['cookie', 'cupcake']; assert.deepEqual(R.load(JSON.stringify(g)).bases, all);
+  const g = R.create(); const all = Object.keys(R.BASES).filter(k => !R.BASES[k].unlock); assert.deepEqual(g.bases, all); g.bases = ['cookie', 'cupcake']; assert.deepEqual(R.load(JSON.stringify(g)).bases, all);
 });
 test('glaze has to be unlocked, and is used instead of frosting', () => {
   const g = R.create(), shiny = { base: 'donut', frosting: 2, glaze: true, tops: [] }; g.money = 100;
@@ -45,6 +45,16 @@ test('only one worker is the Employee of the Month, and they are faster', () => 
   const g = R.create(), rng = seeded(3); g.money = 1000; R.hire(g, rng); R.hire(g, rng); const slow = R.speed(g.workers[0]);
   assert.ok(R.act(g, 'star', [0])); assert.ok(R.speed(g.workers[0]) > slow * 1.4); assert.ok(!R.act(g, 'star', [0])); assert.ok(!R.act(g, 'star', [5]));
   assert.ok(R.act(g, 'star', [1])); assert.deepEqual(R.load(JSON.stringify(g)).workers.map(w => w.star), [false, true]);
+});
+test('aliens unlock alien goo and leave some every time', () => {
+  const g = R.create(), r = R.invent(g, plain), ufo = { face: 23, id: r.id, n: 1, left: 9, max: 9, car: true }; g.case[r.id] = 9;
+  g.customers = [{ ...ufo, car: false }]; assert.ok(!R.serve(g, 0).goo); assert.ok(!g.tops.includes('goo'));
+  g.customers = [{ ...ufo }]; assert.equal(R.serve(g, 0).goo, 3); g.customers = [{ ...ufo }]; R.serve(g, 0); assert.equal(g.supplies.goo, 6); g.customers = [{ ...ufo, face: 18, car: false }]; assert.equal(R.serve(g, 0).goo, 1); assert.equal(g.supplies.goo, 7); g.customers = [{ ...ufo, face: 18 }]; assert.ok(!R.serve(g, 0).goo); assert.equal(g.tops.filter(t => t === 'goo').length, 1);
+});
+test('a shopper can keep up with the most expensive treat', () => {
+  const g = R.create(), rng = seeded(7); g.money = 6000; g.bases.push('wedding'); g.tops.push('goo'); Object.assign(g.supplies, { dough: 10, goo: 14 });
+  const r = R.invent(g, { base: 'wedding', frosting: 0, tops: Array(14).fill(['goo', 0, 0, 0]) }); assert.ok(r); g.money = 700; R.hire(g, rng); R.setJob(g, 0, 'shop'); g.recipes[0].off = false;
+  for (let i = 0; i < 100; i++) R.step(g, 0.2, rng); assert.ok(g.supplies.goo >= 10, String(g.supplies.goo)); assert.ok(R.bakeTime(g, r) < 45);
 });
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');

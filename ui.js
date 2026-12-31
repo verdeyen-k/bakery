@@ -6,7 +6,7 @@
   const CARS = ['🚗', '🚙', '🚕', '🛻', '🚌', '🚓', '🏎️', '🚜', '🚒', '🚚', '🛵', '🛸'];
   const WORKERS = ['👩‍🍳', '👨‍🍳', '🧑‍🍳', '👵', '🧔', '🦝', '🤖', '🐸'];
   const PLAYERS = ['#f04438', '#3b82f6', '#9b51e0', '#ff8a1f', '#ff7ac0', '#14b8a6', '#2e9e3f', '#ffd21f'];
-  const PLURAL = { sprinkles: 'Sprinkle', chips: 'Choc Chip', cherry: 'Cherry', berry: 'Strawberry', cream: 'Creamy', mallow: 'Marshmallow', star: 'Star', candle: 'Birthday', gem: 'Gem' };
+  const PLURAL = { sprinkles: 'Sprinkle', chips: 'Choc Chip', cherry: 'Cherry', berry: 'Strawberry', cream: 'Creamy', mallow: 'Marshmallow', star: 'Star', candle: 'Birthday', gem: 'Gem', gold: 'Golden', diamond: 'Diamond', goo: 'Alien' };
 
   let G = null, mode = '', tab = 'recipes', last = 0, timer = 0, saved = 0;   // mode: 'solo', 'host' or 'guest'
   let toasts = [], toastId = 0, heard = 0, players = {}, seen = {};
@@ -28,7 +28,7 @@
   }
   function after(what, ok) {
     if (!ok) return;
-    if (what === 'serve') toast(`Sold! +$${ok.paid}${ok.tip ? ` and a $${ok.tip} tip!` : ''}`);
+    if (what === 'serve') toast(`Sold! +$${ok.paid}${ok.tip ? ` and a $${ok.tip} tip!` : ''}${ok.goo ? ` 🛸 The aliens left you ${ok.goo} alien goo!` : ''}`);
     if (what === 'hire') toast(`${ok.name} works here now! Give them a job.`);
     if (what === 'star') toast(`⭐ ${ok.name} is the Employee of the Month!`);
     if (what === 'drive' && G.drive === 'open') toast('Beep beep! Your drive-through is open!');
@@ -37,7 +37,8 @@
   }
   function toast(text) { toasts.push({ id: ++toastId, text }); toasts = toasts.slice(-4); $('news').textContent = text; }
   function tell(n) {
-    if (n.type === 'oops') toast(`Oops! ${n.w.name} ${n.text}.`);
+    if (n.type === 'sale') { if (n.goo) toast(`🛸 The aliens left you ${n.goo} alien goo!`); }
+    else if (n.type === 'oops') toast(`Oops! ${n.w.name} ${n.text}.`);
     else if (n.type === 'level') toast(`${n.w.name} got better! Level ${n.w.level}!`);
     else if (n.type === 'payday') toast(`Pay day! You paid your workers $${n.paid}.`);
     else if (n.type === 'strike') toast(`You couldn't pay ${n.w.name}, so they stopped working!`);

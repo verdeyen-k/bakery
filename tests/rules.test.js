@@ -28,6 +28,15 @@ test('glaze has to be unlocked, and is used instead of frosting', () => {
   const had = { ...g.supplies }, r = R.act(g, 'invent', [shiny]); assert.ok(r.glaze); assert.equal(g.supplies.glaze, had.glaze - 1); assert.equal(g.supplies.frosting, had.frosting);
   assert.ok(!R.act(g, 'invent', [{ base: 'donut', frosting: 2, tops: [['glaze', 50, 20, 0, 0]] }]));
 });
+test('the drive-through is only there if you unlock it, and you can close it', () => {
+  const g = R.create(), rng = seeded(8); delete g.drive; delete g.nextCar; R.invent(g, plain); const old = R.load(JSON.stringify(g)); old.money = 300;
+  const run = () => { for (let i = 0; i < 400; i++) R.step(old, 0.2, rng); };
+  assert.equal(old.drive, 'none'); run(); assert.equal(R.cars(old).length, 0); assert.ok(!R.act(old, 'drive', ['open']));
+  const had = old.money; assert.ok(R.act(old, 'drive', ['buy'])); assert.equal(old.money, had - R.DRIVE.cost); assert.ok(!R.act(old, 'drive', ['buy']));
+  for (let i = 0; i < 400 && !R.cars(old).length; i++) R.step(old, 0.2, rng);
+  const c = R.cars(old)[0]; assert.ok(c.n >= 2); old.case[c.id] = 6; const s = R.act(old, 'serve', [c.face, c.id, c.left]); assert.equal(s.paid, Math.round(R.price(old, old.recipes[0]) * c.n * R.DRIVE.more));
+  assert.ok(R.act(old, 'drive', ['closed'])); run(); assert.equal(R.cars(old).length, 0); assert.ok(R.act(old, 'drive', ['open'])); assert.equal(R.load(JSON.stringify(old)).drive, 'open');
+});
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
   assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);

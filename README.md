@@ -12,6 +12,8 @@ Play it at **https://verdeyengames.com/bakery/**, or open `index.html` in a brow
 - **Workers** remake a recipe again and again. They can also serve customers or buy supplies. New workers make silly mistakes, but they get better with practice.
 - **Pay day** is at the end of every day (60 seconds). If you can't pay a worker, they stop until you do.
 - **Upgrades:** a bigger sign, display case and kitchen, faster ovens, a longer line and a fancier shop. You can also unlock more toppings, and shiny, drippy glaze to use instead of frosting.
+- **Drive-through:** unlock it for $200 if you want it. Cars order 2 to 4 treats and pay 25% more. Workers who serve customers serve cars too. You can
+  close it and open it again for free. Older bakeries don't change unless you unlock it.
 - It saves by itself. If you run out of everything, Grandma brings you some supplies.
 
 ## With friends

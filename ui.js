@@ -3,6 +3,7 @@
   'use strict';
   const $ = id => document.getElementById(id), R = Rules, SAVE = 'bakery-save';
   const FACES = ['👧', '👦', '👵', '👴', '👩', '👨', '🧔', '👱', '🧕', '👳', '👮', '👷', '🦸', '🧙', '🧛', '🧟', '🤠', '🤡', '👽', '🤖', '🧑‍🚀', '🕵️', '🧜', '🐻'];
+  const CARS = ['🚗', '🚙', '🚕', '🛻', '🚌', '🚓', '🏎️', '🚜', '🚒', '🚚', '🛵', '🛸'];
   const WORKERS = ['👩‍🍳', '👨‍🍳', '🧑‍🍳', '👵', '🧔', '🦝', '🤖', '🐸'];
   const PLAYERS = ['#f04438', '#3b82f6', '#9b51e0', '#ff8a1f', '#ff7ac0', '#14b8a6', '#2e9e3f', '#ffd21f'];
   const PLURAL = { sprinkles: 'Sprinkle', chips: 'Choc Chip', cherry: 'Cherry', berry: 'Strawberry', cream: 'Creamy', mallow: 'Marshmallow', star: 'Star', candle: 'Birthday', gem: 'Gem' };
@@ -29,6 +30,7 @@
     if (!ok) return;
     if (what === 'serve') toast(`Sold! +$${ok.paid}${ok.tip ? ` and a $${ok.tip} tip!` : ''}`);
     if (what === 'hire') toast(`${ok.name} works here now! Give them a job.`);
+    if (what === 'drive' && G.drive === 'open') toast('Beep beep! Your drive-through is open!');
     if (what === 'invent' && G.recipes.length === 1) toast('Your first recipe! Customers are on their way.');
     share(true);
   }
@@ -144,12 +146,18 @@
     $('friends').hidden = mode === 'solo';
     if (mode !== 'solo') part('friends', [players, Online.code()], () => [el('span', '', Online.code()), ...Object.entries(players).map(([id, c]) => { const d = el('span', 'dot'); d.style.background = PLAYERS[c] || '#fff'; d.title = id === Online.myId ? 'You' : 'Friend'; return d; })]);
 
-    part('line', [G.customers.map(c => [c.face, c.id, c.n, R.canServe(G, c)]), R.menu(G).length], () => G.customers.length ? G.customers.map((c, i) => {
-      const r = R.recipe(G, c.id), ok = R.canServe(G, c), b = btn('', () => { const now = G.customers[i]; if (now) go('serve', now.face, now.id, now.left); }, 'cust'), say = el('span', 'bubble'); b.disabled = !ok;
+    const lineUp = (id, list, none) => {
+    const all = list(G);
+    part(id, [all.map(c => [c.face, c.id, c.n, R.canServe(G, c)]), none], () => all.length ? all.map((c, i) => {
+      const r = R.recipe(G, c.id), ok = R.canServe(G, c), b = btn('', () => { const now = list(G)[i]; if (now) go('serve', now.face, now.id, now.left); }, 'cust'), say = el('span', 'bubble'); b.disabled = !ok;
       say.append(Art.treatPic(r)); if (c.n > 1) say.append(el('b', '', '×' + c.n));
-      b.append(say, el('span', 'face', FACES[c.face]), bar(), el('span', 'tag', ok ? 'Tap to sell!' : 'Waiting...')); b.setAttribute('aria-label', `Customer wants ${c.n} ${title(r)}`); return b;
-    }) : [el('div', 'empty', R.menu(G).length ? 'Customers are on their way...' : 'Make a recipe so customers have something to order!')]);
-    $('line').querySelectorAll('.cust').forEach((e, i) => { if (G.customers[i]) setBar(e, G.customers[i].left / G.customers[i].max); });
+      b.append(say, el('span', 'face', c.car ? CARS[c.face % CARS.length] : FACES[c.face]), bar(), el('span', 'tag', ok ? 'Tap to sell!' : 'Waiting...')); b.setAttribute('aria-label', `${c.car ? 'Car' : 'Customer'} wants ${c.n} ${title(r)}`); return b;
+    }) : [el('div', 'empty', none)]);
+    $(id).querySelectorAll('.cust').forEach((e, i) => { if (all[i]) setBar(e, all[i].left / all[i].max); });
+    };
+    lineUp('line', R.walkers, R.menu(G).length ? 'Customers are on their way...' : 'Make a recipe so customers have something to order!');
+    $('drive').hidden = G.drive !== 'open' && !R.cars(G).length;
+    if (!$('drive').hidden) lineUp('cars', R.cars, 'No cars right now...');
 
     $('casetitle').textContent = `Display case: ${R.inCase(G)} of ${R.room(G)}`;
     part('case', G.recipes.map(r => [r.id, G.case[r.id] || 0]), () => G.recipes.filter(r => G.case[r.id]).map(r => { const s = el('div', 'slot'); s.title = title(r); s.append(Art.treatPic(r), el('b', '', G.case[r.id])); return s; }));
@@ -225,8 +233,10 @@
       bars() { $('page').querySelectorAll('[data-i]').forEach(c => { const w = G.workers[c.dataset.i]; if (w) setBar(c, w.job === 'rest' && !w.making ? 0 : w.t); }); }
     },
     upgrades: {
-      key: () => [G.up, canPay(Object.keys(R.UPGRADES).map(k => R.upCost(G, k))), G.sold],
-      build() { const grid = el('div', 'grid'); Object.entries(R.UPGRADES).forEach(([k, u]) => grid.append(shopCard(null, u.name + (G.up[k] ? ` (level ${G.up[k]})` : ''), u.about, false, costBtn('Upgrade', R.upCost(G, k), () => go('upgrade', k))))); return [el('b', '', `Treats sold: ${G.sold}`), grid]; }
+      key: () => [G.up, canPay(Object.keys(R.UPGRADES).map(k => R.upCost(G, k)).concat(R.DRIVE.cost)), G.sold, G.drive],
+      build() { const grid = el('div', 'grid'), d = G.drive, about = d === 'none' ? "Cars order 2 to 4 treats and pay more. Only if you want it!" : d === 'open' ? 'Open! Cars order 2 to 4 treats and pay more.' : 'Closed. No new cars will come.';
+        grid.append(shopCard(el('span', 'face', '🚗'), 'Drive-through', about, false, d === 'none' ? costBtn('Unlock', R.DRIVE.cost, () => go('drive', 'buy')) : btn(d === 'open' ? 'Close it' : 'Open it', () => go('drive', d === 'open' ? 'closed' : 'open'))));
+        Object.entries(R.UPGRADES).forEach(([k, u]) => grid.append(shopCard(null, u.name + (G.up[k] ? ` (level ${G.up[k]})` : ''), u.about, false, costBtn('Upgrade', R.upCost(G, k), () => go('upgrade', k))))); return [el('b', '', `Treats sold: ${G.sold}`), grid]; }
     }
   };
 

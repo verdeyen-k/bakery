@@ -16,6 +16,7 @@
     oven: { name: 'Faster ovens', about: 'Everybody bakes faster', cost: 45, grow: 1.65 }, kitchen: { name: 'Bigger kitchen', about: 'Room for 1 more worker', cost: 80, grow: 1.6 },
     line: { name: 'Longer line', about: '1 more customer can wait', cost: 35, grow: 1.6 }, fancy: { name: 'Fancier shop', about: 'Everything sells for more', cost: 70, grow: 1.75 }
   };
+  const DRIVE = { cost: 200, more: 1.25 };   // the drive-through: what it costs, and how much more cars pay
   const MAX_TOPS = 14, MAX_RECIPES = 30, QUEUE = 5;
   const NAMES = ['Biscuit', 'Waffles', 'Pickle', 'Noodle', 'Crumbs', 'Butters', 'Muffin', 'Pretzel', 'Sprout', 'Bagel', 'Pudding', 'Tofu', 'Nacho', 'Mochi', 'Peanut', 'Dumpling', 'Churro', 'Turnip', 'Gravy', 'Beans'];
   const OOPS = ['put the frosting on the bottom', 'baked an oven mitt', 'sneezed on it', 'dropped it, and a pigeon ate it', 'used salt instead of sugar', 'ate it', 'fell asleep on it', 'sat on it', 'put it in the washing machine', 'tried to juggle it'];
@@ -23,7 +24,8 @@
 
   function create() {
     return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut', 'cake'], tops: ['sprinkles', 'chips'],
-      recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0 }, sad: 0 };
+      recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0 }, sad: 0,
+      drive: 'none', nextCar: 5 };   // drive: 'none' (not unlocked), 'open' or 'closed'
   }
 
   // ---------- Recipes ----------
@@ -96,15 +98,16 @@
   const lineSize = g => 2 + g.up.line + Object.keys(g.ovens).length;
   // More friends helping means more customers.
   const gap = g => Math.max(0.5, 7.5 / (0.5 + 0.5 * Object.keys(g.ovens).length) * Math.pow(0.89, g.up.sign) / (1 + 0.05 * Math.min(12, menu(g).length - 1)));
-  function arrive(g, rng) {
+  const walkers = g => g.customers.filter(c => !c.car), cars = g => g.customers.filter(c => c.car), carSize = g => 2 + Math.floor(g.up.line / 2);
+  function arrive(g, rng, car) {
     const all = menu(g), ready = all.filter(r => g.case[r.id] > 0), pick = ready.length && rng() < 0.6 ? ready : all;
-    const n = 1 + Math.floor(rng() * (1 + g.up.sign / 4)), wait = 45 + 5 * n;
-    g.customers.push({ face: Math.floor(rng() * FACES), id: pick[Math.floor(rng() * pick.length)].id, n: Math.min(n, 6), left: wait, max: wait });
+    const n = car ? 2 + Math.floor(rng() * 3) : 1 + Math.floor(rng() * (1 + g.up.sign / 4)), wait = 45 + 5 * n;
+    g.customers.push({ face: Math.floor(rng() * FACES), id: pick[Math.floor(rng() * pick.length)].id, n: Math.min(n, 6), left: wait, max: wait, car: !!car });
   }
   const canServe = (g, c) => (g.case[c.id] || 0) >= c.n;
   function serve(g, i) {
     const c = g.customers[i]; if (!c || !canServe(g, c)) return null;
-    const paid = price(g, recipe(g, c.id)) * c.n, tip = c.left > c.max / 2 ? Math.ceil(paid * 0.12) : 0;
+    const paid = Math.round(price(g, recipe(g, c.id)) * c.n * (c.car ? DRIVE.more : 1)), tip = c.left > c.max / 2 ? Math.ceil(paid * 0.12) : 0;
     g.case[c.id] -= c.n; g.customers.splice(i, 1); g.money += paid + tip; g.sold += c.n;
     return { paid, tip };
   }
@@ -148,7 +151,8 @@
     });
     // Customers
     for (let i = g.customers.length - 1; i >= 0; i--) { const c = g.customers[i]; c.left -= dt; if (c.left <= 0) { g.customers.splice(i, 1); g.sad++; tell('left', { c }); } }
-    if (menu(g).length && g.customers.length < lineSize(g)) { g.nextCustomer -= dt; if (g.nextCustomer <= 0) { arrive(g, rng); g.nextCustomer = gap(g) * (0.7 + rng() * 0.6); tell('hello', {}); } }
+    if (menu(g).length && walkers(g).length < lineSize(g)) { g.nextCustomer -= dt; if (g.nextCustomer <= 0) { arrive(g, rng); g.nextCustomer = gap(g) * (0.7 + rng() * 0.6); tell('hello', {}); } }
+    if (g.drive === 'open' && menu(g).length && cars(g).length < carSize(g)) { g.nextCar -= dt; if (g.nextCar <= 0) { arrive(g, rng, true); g.nextCar = gap(g) * (1.8 + rng()); tell('car', {}); } }
     // Pay day
     if (g.time >= g.day * DAY) {
       g.day++; let paid = 0;
@@ -174,6 +178,10 @@
     bake: (g, [id], who) => bake(g, id, who), serve: (g, [face, id, left]) => {   // finds that customer again, because the line may have moved
       const i = g.customers.map((c, k) => [k, c]).filter(([, c]) => c.face === face && c.id === id).sort((a, b) => Math.abs(a[1].left - left) - Math.abs(b[1].left - left))[0]; return i ? serve(g, i[0]) : null; },
     buy: (g, [k, packs]) => own(SUPPLIES, k) && [1, 5].includes(packs) && buy(g, k, packs), unlock: (g, [k]) => (own(BASES, k) || (own(SUPPLIES, k) && !!SUPPLIES[k].top)) && unlock(g, k),
+    drive: (g, [to]) => {
+      if (to === 'buy') { if (g.drive !== 'none' || !pay(g, DRIVE.cost)) return false; g.drive = 'open'; return true; }
+      if (g.drive === 'none' || !['open', 'closed'].includes(to)) return false; g.drive = to; return true;   // cars that are already here can still be served
+    },
     upgrade: (g, [k]) => own(UPGRADES, k) && upgrade(g, k), hire: g => hire(g), settle: (g, [i]) => count(i, g.workers.length) && settle(g, i),
     job: (g, [i, job]) => { if (!count(i, g.workers.length) || !(['rest', 'serve', 'shop'].includes(job) || recipe(g, job))) return false; setJob(g, i, job); return true; },
     menu: (g, [id, off]) => { const r = recipe(g, id); if (!r) return false; r.off = !!off; if (r.off) g.customers = g.customers.filter(c => c.id !== id); return true; },
@@ -198,7 +206,7 @@
     } catch (e) { return null; }
   }
 
-  const api = { DAY, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
+  const api = { DAY, DRIVE, walkers, cars, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
     maxWorkers, hireCost, speed, wage, wages, hire, fire, setJob, settle, act, toLevel, lineSize, gap, canServe, serve, step, load };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

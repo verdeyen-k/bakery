@@ -97,6 +97,19 @@ test('every trophy wins a statue of your first treat, even if you deleted the re
   g.trophies = Object.keys(R.TROPHIES).filter(k => k !== 'day365'); assert.ok(!R.step(g, 0.1, rng).some(n => n.type === 'statue')); g.trophies.push('day365'); assert.ok(R.step(g, 0.1, rng).some(n => n.type === 'statue')); assert.ok(!R.step(g, 0.1, rng).some(n => n.type === 'statue'));
   const kept = R.load(JSON.stringify(g)); assert.ok(kept.statue); assert.equal(kept.first.name, 'Number One'); delete g.first; delete g.statue; assert.equal(R.load(JSON.stringify(g)).first.base, 'donut');
 });
+test('delivery is only there if you unlock it, and the scooter brings back the money', () => {
+  const g = R.create(), rng = seeded(21); R.invent(g, plain); delete g.delivery; delete g.orders; delete g.scooter; const old = R.load(JSON.stringify(g)); old.money = 600;
+  for (let i = 0; i < 500; i++) R.step(old, 0.2, rng); assert.equal(old.orders.length, 0); assert.ok(!R.act(old, 'delivery', ['open'])); old.money = 600; assert.ok(R.act(old, 'delivery', ['buy'])); assert.equal(old.money, 100); assert.ok(!R.act(old, 'delivery', ['buy']));
+  for (let i = 0; i < 300 && !old.orders.length; i++) R.step(old, 0.2, rng); const o = old.orders[0]; assert.ok(o.n >= 2 && o.n <= 5); old.case[1] = 0; assert.ok(!R.act(old, 'send', [o.place, o.id, o.left]));
+  old.orders = [{ ...o, place: 7, n: 3 }, { ...o, place: 0 }]; old.customers = []; old.nextCustomer = 1e9; old.nextOrder = 1e9; old.case[1] = 8; old.delivery = 'closed'; const had = old.money, sold = old.sold, trip = R.act(old, 'send', [7, 1, o.left]); assert.ok(trip); assert.equal(old.case[1], 5); assert.equal(old.money, had);
+  assert.ok(!R.act(old, 'send', [0, 1, o.left])); R.forget(old, 1); assert.equal(old.orders.length, 0); R.invent(old, plain); old.day = 99; const news = []; for (let i = 0; i < 145; i++) news.push(...R.step(old, 0.2, rng)); assert.equal(old.scooter, null);
+  assert.equal(news.find(n => n.type === 'home').goo, 3); assert.equal(old.supplies.goo, 3); assert.equal(old.money, had + Math.round(R.price(old, plain) * 3 * R.DELIVERY.more)); assert.equal(old.sold, sold + 3);
+});
+test('workers deliver too, and nothing is lost when one leaves', () => {
+  const g = R.create(), rng = seeded(5); g.money = 5000; R.invent(g, plain); R.hire(g, rng); assert.ok(!R.act(g, 'job', [0, 'deliver'])); R.act(g, 'delivery', ['buy']); assert.ok(R.act(g, 'job', [0, 'deliver']));
+  let done = 0, away = 0; for (let i = 0; i < 6000; i++) { g.case[1] = 8; g.money = Math.max(g.money, 100); const was = g.workers[0].order; R.step(g, 0.2, rng).forEach(n => { if (n.type === 'home' && n.w) done++; }); if (g.workers[0].order) { away++; assert.ok(!(g.workers[0].nap > 0)); } }
+  assert.ok(done > 10 && away > 100, done + ' ' + away); g.workers[0].order = { place: 0, id: 1, n: 3, pay: 9, leaves: 0 }; g.case[1] = 1; R.act(g, 'fire', [0]); assert.equal(g.case[1], 4);
+});
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
   assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);

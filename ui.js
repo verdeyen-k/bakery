@@ -32,15 +32,21 @@
     if (what === 'hire') toast(`${ok.name} works here now! Give them a job.`);
     if (what === 'wake') toast(`⏰ ${ok.name} woke up!`);
     if (what === 'star') toast(`⭐ ${ok.name} is the Employee of the Month!`);
+    if (what === 'delivery' && G.delivery === 'open') toast('Ring ring! Delivery is open!');
+    if (what === 'send') toast(`🛵 Off to ${R.PLACES[ok.place][0]}!`);
     if (what === 'drive' && G.drive === 'open') toast('Beep beep! Your drive-through is open!');
     if (what === 'invent' && G.recipes.length === 1) toast('Your first recipe! Customers are on their way.');
     share(true);
   }
+  const cap = t => t[0].toUpperCase() + t.slice(1);
   function toast(text) { toasts.push({ id: ++toastId, text }); toasts = toasts.slice(-4); $('news').textContent = text; }
   function tell(n) {
     if (n.type === 'sale') { if (n.goo) toast(`🛸 The aliens left you ${n.goo} alien goo!`); }
     else if (n.type === 'oops') toast(`Oops! ${n.w.name} ${n.text}.`);
     else if (n.type === 'nap') toast(n.w.job === 'wake' ? `💤 Uh oh! ${n.w.name} is supposed to wake everybody up, but fell asleep!` : `💤 ${n.w.name} fell asleep! Go to Workers to wake them up.`);
+    else if (n.type === 'ring') toast(`📞 Ring ring! ${cap(R.PLACES[n.place][0])} wants a delivery!`);
+    else if (n.type === 'home') toast(`🛵 ${n.w ? n.w.name + ' delivered to' : 'Delivered to'} ${R.PLACES[n.place][0]}! +$${n.pay}${n.goo ? ` and ${n.goo} alien goo!` : ''}`);
+    else if (n.type === 'hungup') toast(`${cap(R.PLACES[n.place][0])} got tired of waiting for a delivery.`);
     else if (n.type === 'statue') toast('🎁 SECRET PRIZE! You got every trophy, so here is a golden statue of your first treat!');
     else if (n.type === 'woke') toast(`⏰ ${n.w.name} woke up ${n.other.name}!`);
     else if (n.type === 'trophy') toast(n.won.includes('xmas') ? '🎄🎶 FIIIVE GOLDEN LEEEAVES! New trophy: Merry Christmas!' : n.won.length === 1 ? `🏆 New trophy: ${R.TROPHIES[n.won[0]].name}!` : `🏆 You got ${n.won.length} trophies! Tap the cup to see them.`);
@@ -94,7 +100,7 @@
     let g; try { g = Object.assign(JSON.parse(friendState), { recipes: JSON.parse(friendRecipes) }); } catch (e) { return; }
     // The two parts can come at slightly different times. Leave out anything that isn't in the recipe book yet.
     const ok = id => g.recipes.some(r => r.id === id);
-    g.customers = g.customers.filter(c => ok(c.id)); g.workers.forEach(w => { if (w.making && !ok(w.making)) w.making = null; }); Object.keys(g.case).forEach(id => { if (!ok(+id)) delete g.case[id]; });
+    g.customers = g.customers.filter(c => ok(c.id)); g.orders = (g.orders || []).filter(o => ok(o.id)); g.workers.forEach(w => { if (w.making && !ok(w.making)) w.making = null; }); Object.keys(g.case).forEach(id => { if (!ok(+id)) delete g.case[id]; });
     Object.values(g.ovens).forEach(o => { o.queue = o.queue.filter(ok); if (o.bake && !ok(o.bake.id)) o.bake = null; });
     const first = !G; if (first) start('guest', g); else G = g;
     g.toasts.forEach(t => { if (t.id > heard) { if (!first) $('news').textContent = t.text; heard = t.id; } });
@@ -104,6 +110,8 @@
   function coast(dt) {
     G.time += dt; G.customers.forEach(c => { c.left = Math.max(0, c.left - dt); });
     Object.values(G.ovens).forEach(o => { if (o.bake) o.bake.t = Math.min(1, o.bake.t + dt / R.bakeTime(G, R.recipe(G, o.bake.id))); });
+    G.orders.forEach(o => { o.left = Math.max(0, o.left - dt); }); if (G.scooter) G.scooter.t = Math.min(1, G.scooter.t + dt / R.tripTime(G.scooter));
+    G.workers.forEach(w => { if (w.order && !w.strike) w.t = Math.min(1, w.t + dt * R.speed(w) / R.tripTime(w.order)); });
     G.workers.forEach(w => { if (w.making && !w.strike && !(w.nap > 0)) w.t = Math.min(1, w.t + dt * R.speed(w) / R.bakeTime(G, R.recipe(G, w.making))); });
   }
   async function connect(how) {
@@ -170,6 +178,18 @@
     part('case', G.recipes.map(r => [r.id, G.case[r.id] || 0]), () => G.recipes.filter(r => G.case[r.id]).map(r => { const s = el('div', 'slot'); s.title = title(r); s.append(Art.treatPic(r), el('b', '', G.case[r.id])); return s; }));
 
     $('cups').textContent = `🏆 ${G.trophies.length}`; $('cups').classList.toggle('on', tab === 'trophies');
+    const trips = (G.scooter ? [['🛵', G.scooter, () => G.scooter && G.scooter.t]] : []).concat(G.workers.map((w, i) => w.order && [WORKERS[w.face] || WORKERS[0], w.order, () => G.workers[i] && G.workers[i].t]).filter(Boolean));
+    $('deliver').hidden = G.delivery !== 'open' && !G.orders.length && !trips.length;
+    if (!$('deliver').hidden) {
+      part('orders', [G.orders.map(o => [o.place, o.id, o.n, R.canSend(G, o)]), !!G.scooter], () => G.orders.length ? G.orders.map((o, i) => {
+        const r = R.recipe(G, o.id), ok = R.canSend(G, o) && !G.scooter, b = btn('', () => { const now = G.orders[i]; if (now) go('send', now.place, now.id, now.left); }, 'cust'), say = el('span', 'bubble'); b.disabled = !ok;
+        say.append(Art.treatPic(r)); if (o.n > 1) say.append(el('b', '', '×' + o.n));
+        b.append(say, el('span', 'face', R.PLACES[o.place][1]), bar(), el('span', 'tag', ok ? 'Tap to send!' : R.canSend(G, o) ? 'Scooter is out' : 'Waiting...')); b.setAttribute('aria-label', `${cap(R.PLACES[o.place][0])} wants ${o.n} ${title(r)} delivered`); return b;
+      }) : [el('div', 'empty', 'Nobody is calling right now...')]);
+      $('orders').querySelectorAll('.cust').forEach((e, i) => { if (G.orders[i]) setBar(e, G.orders[i].left / G.orders[i].max); });
+      part('trips', trips.map(([who, o]) => [who, o.place, o.pay]), () => trips.map(([who, o]) => { const s = el('span', 'trip'); s.append(el('span', '', who), bar(), el('span', '', `${R.PLACES[o.place][1]} $${o.pay}`)); return s; }));
+      $('trips').querySelectorAll('.trip').forEach((e, i) => { if (trips[i]) setBar(e, trips[i][2]()); });
+    }
     $('statue').hidden = !(G.statue && G.first);
     if (G.statue && G.first) part('statue', [G.first], () => { const pic = Art.treatPic(G.first), base = el('div', 'plaque'); pic.alt = 'Golden statue'; base.append(el('b', '', 'My first treat'), el('span', '', title(G.first))); return [pic, base]; });
     const upset = G.workers.some(w => w.strike), naps = R.asleep(G) > 0;
@@ -224,7 +244,7 @@
       }
     },
     workers: {
-      key: () => [G.workers.map(w => [w.name, w.face, w.level, w.job, w.star, w.nap > 0, w.strike, w.strike && G.money >= R.wage(w)]), G.recipes.map(r => [r.id, r.name]), G.money >= R.hireCost(G), R.maxWorkers(G), mode],
+      key: () => [G.delivery, G.workers.map(w => [w.name, w.face, w.level, w.job, w.star, w.nap > 0, w.strike, w.strike && G.money >= R.wage(w)]), G.recipes.map(r => [r.id, r.name]), G.money >= R.hireCost(G), R.maxWorkers(G), mode],
       build() {
         const grid = el('div', 'grid'), hire = el('div', 'card');
         hire.append(el('h3', '', `Workers: ${G.workers.length} of ${R.maxWorkers(G)}`), G.workers.length >= R.maxWorkers(G) ? el('div', '', 'Get a bigger kitchen in Upgrades to hire more.') : costBtn('Hire somebody', R.hireCost(G), () => go('hire'))); grid.append(hire);
@@ -232,7 +252,7 @@
           const c = el('div', 'card' + (w.star ? ' star' : '')), h = el('div', 'head'), t = el('div'), s = el('select'); t.append(el('h3', '', w.name), el('div', '', `Level ${w.level} · $${R.wage(w)} a day`)); h.append(el('span', 'face', WORKERS[w.face] || WORKERS[0]), t); if (w.nap > 0) c.classList.add('nap');
           if (w.star) t.append(el('b', '', '⭐ Employee of the Month'));
           s.setAttribute('aria-label', w.name + "'s job");
-          [['rest', 'Have a rest'], ['serve', 'Serve customers'], ['shop', 'Buy supplies'], ['wake', 'Wake up workers'], ...G.recipes.map(r => [r.id, 'Make ' + title(r)])].forEach(([v, text]) => { const o = el('option', '', text); o.value = v; s.append(o); });
+          [['rest', 'Have a rest'], ['serve', 'Serve customers'], ['shop', 'Buy supplies'], ['wake', 'Wake up workers'], ...(G.delivery === 'none' ? [] : [['deliver', 'Deliver treats']]), ...G.recipes.map(r => [r.id, 'Make ' + title(r)])].forEach(([v, text]) => { const o = el('option', '', text); o.value = v; s.append(o); });
           s.value = w.job; s.onchange = () => { const v = s.value; s.blur(); go('job', i, /^\d+$/.test(v) ? +v : v); };
           c.append(h, s);
           if (w.strike) c.append(el('b', 'low', 'Not working! Pay me!'), costBtn('Pay', R.wage(w), () => go('settle', i))); else if (w.nap > 0) c.append(btn('💤 Wake up!', () => go('wake', i))); else c.append(bar());
@@ -241,12 +261,14 @@
         });
         return [grid];
       },
-      bars() { $('page').querySelectorAll('[data-i]').forEach(c => { const w = G.workers[c.dataset.i]; if (w) setBar(c, w.job === 'rest' && !w.making ? 0 : w.t); }); }
+      bars() { $('page').querySelectorAll('[data-i]').forEach(c => { const w = G.workers[c.dataset.i]; if (w) setBar(c, w.job === 'rest' && !w.making && !w.order ? 0 : w.t); }); }
     },
     upgrades: {
-      key: () => [G.up, canPay(Object.keys(R.UPGRADES).map(k => R.upCost(G, k)).concat(R.DRIVE.cost)), G.sold, G.drive],
+      key: () => [G.up, canPay(Object.keys(R.UPGRADES).map(k => R.upCost(G, k)).concat(R.DRIVE.cost, R.DELIVERY.cost)), G.sold, G.drive, G.delivery],
       build() { const grid = el('div', 'grid'), d = G.drive, about = d === 'none' ? "Cars order 2 to 4 treats and pay more. Only if you want it!" : d === 'open' ? 'Open! Cars order 2 to 4 treats and pay more.' : 'Closed. No new cars will come.';
         grid.append(shopCard(el('span', 'face', '🚗'), 'Drive-through', about, false, d === 'none' ? costBtn('Unlock', R.DRIVE.cost, () => go('drive', 'buy')) : btn(d === 'open' ? 'Close it' : 'Open it', () => go('drive', d === 'open' ? 'closed' : 'open'))));
+        const v = G.delivery, what = v === 'none' ? 'People far away order treats and pay 50% more. Only if you want it!' : v === 'open' ? 'Open! People far away order treats and pay 50% more.' : 'Closed. Nobody new will call.';
+        grid.append(shopCard(el('span', 'face', '🛵'), 'Delivery', what, false, v === 'none' ? costBtn('Unlock', R.DELIVERY.cost, () => go('delivery', 'buy')) : btn(v === 'open' ? 'Close it' : 'Open it', () => go('delivery', v === 'open' ? 'closed' : 'open'))));
         Object.entries(R.UPGRADES).forEach(([k, u]) => grid.append(shopCard(null, u.name + (G.up[k] ? ` (level ${G.up[k]})` : ''), u.about, false, costBtn('Upgrade', R.upCost(G, k), () => go('upgrade', k))))); return [el('b', '', `Treats sold: ${G.sold}`), grid]; }
     }
   };

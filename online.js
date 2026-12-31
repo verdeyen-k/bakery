@@ -2,7 +2,7 @@
 // Players are only colours, and the names people type for recipes are never sent.
 (function (root) {
   'use strict';
-  const VERSION = 3, ROOMS = 'bakery/rooms', MAX = 4, COLORS = 8;
+  const VERSION = 4, ROOMS = 'bakery/rooms', MAX = 4, COLORS = 8;
   const NO_SERVER = "Can't reach the game server. Check the internet connection.";
   const db = root.firebase ? (firebase.initializeApp({
     apiKey: 'AIzaSyAsJboNGVuESMhkivllUD0o8MUB5LUCMRQ',

@@ -172,7 +172,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script>
   // Is there a newer version than the one this browser remembered? Then get it. (Change VERSION, version.txt and every ?v= together.)
-  const VERSION = '3';
+  const VERSION = '4';
   function newest() {
     if (!location.protocol.startsWith('http')) return;
     fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : VERSION).then(t => {
@@ -182,9 +182,9 @@
   }
   newest();
 </script>
-<script src="rules.js?v=3"></script>
-<script src="art.js?v=3"></script>
-<script src="online.js?v=3"></script>
-<script src="ui.js?v=3"></script>
+<script src="rules.js?v=4"></script>
+<script src="art.js?v=4"></script>
+<script src="online.js?v=4"></script>
+<script src="ui.js?v=4"></script>
 </body>
 </html>

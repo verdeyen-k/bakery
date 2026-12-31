@@ -19,7 +19,7 @@ test('customers only order your recipes, and pay when you serve them', () => {
   assert.equal(g.customers[0].id, r.id); const before = g.money, s = R.serve(g, 0);
   assert.equal(g.money, before + s.paid + s.tip); assert.equal(R.serve(g, 0), null);
 });
-test('everybody has donuts and cakes, even in older bakeries', () => {
+test('everybody has donuts, cakes and cinnamon rolls, even in older bakeries', () => {
   const g = R.create(); const all = Object.keys(R.BASES); assert.deepEqual(g.bases, all); g.bases = ['cookie', 'cupcake']; assert.deepEqual(R.load(JSON.stringify(g)).bases, all);
 });
 test('glaze has to be unlocked, and is used instead of frosting', () => {

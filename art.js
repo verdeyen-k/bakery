@@ -21,6 +21,10 @@
     cake: { body: make(p => { p.rect(26, 20, 48, 32); p.rect(10, 50, 80, 40); }), ice: make(p => { p.rect(26, 20, 48, 32); p.rect(10, 50, 80, 40); }) }
   };
 
+  // Cinnamon roll: a spiral of dough. The end of the dough sticks out a little on the side.
+  const curl = (p, from, to, turns, cx, cy) => { for (let i = 0; i <= 120; i++) { const t = i / 120, a = t * turns * Math.PI * 2, r = from + (to - from) * t; p[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } };
+  SHAPES.roll = { body: make(p => { for (let i = 0; i <= 80; i++) { const t = i / 80, a = t * Math.PI * 2, r = 38 + 6 * t; p[i ? 'lineTo' : 'moveTo'](50 + Math.cos(a) * r, 50 + Math.sin(a) * r); } p.quadraticCurveTo(96, 44, 88, 50); p.closePath(); }), ice: make(p => blob(p, 50, 50, 32, 7, 2.6)), glaze: make(p => blob(p, 50, 50, 36, 6, 1.6)), curl: make(p => curl(p, 2, 38, 3, 50, 50)) };
+
   // Glaze is smooth and drips down the sides.
   const drip = (p, x0, x1, y, drops) => { const w = (x1 - x0) / drops.length; p.lineTo(x1, y); drops.forEach((d, i) => { const x = x1 - i * w; p.bezierCurveTo(x, y + d * 1.3, x - w, y + d * 1.3, x - w, y); }); };
   SHAPES.cookie.glaze = make(p => blob(p, 50, 50, 38, 5, 1.5));
@@ -53,17 +57,20 @@
       c.fillStyle = '#e8b06a'; c.fill(s.body); c.stroke(s.body);
       c.fillStyle = '#58c4c0'; c.beginPath(); c.moveTo(18, 56); c.lineTo(82, 56); c.lineTo(73, 95); c.lineTo(27, 95); c.closePath(); c.fill(); c.stroke(); c.lineWidth = 1.2; [30, 40, 50, 60, 70].forEach(x => { c.beginPath(); c.moveTo(x, 58); c.lineTo(50 + (x - 50) * 0.75, 94); c.stroke(); }); c.lineWidth = 2.4;
     } else { c.fillStyle = cake ? '#edbd78' : '#dda05b'; c.fill(s.body, 'evenodd'); c.stroke(s.body); if (r.base === 'cookie' && !ice) { c.fillStyle = 'rgba(120,70,30,.35)'; [[34, 36], [62, 30], [70, 58], [42, 66], [52, 48], [28, 56]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); }); } }
+    if (r.base === 'roll') { c.save(); c.lineCap = 'round'; c.strokeStyle = '#8a4a1f'; c.lineWidth = 4.5; c.stroke(s.curl); c.strokeStyle = '#b8692f'; c.lineWidth = 1.6; c.stroke(s.curl); c.restore(); }
     if (cake && !ice) { c.fillStyle = '#c98b48'; c.fillRect(27, 34, 46, 4); c.fillRect(11, 67, 78, 5); }
     if (ice && r.glaze) {
       c.save(); c.globalAlpha = 0.86; c.fillStyle = ice; c.fill(s.glaze, 'evenodd'); c.restore(); c.lineWidth = 1.4; c.stroke(s.glaze);
       c.save(); c.clip(s.glaze, 'evenodd'); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineCap = 'round'; c.lineWidth = 4;   // extra shiny
-      const shine = { cookie: [[50, 50, 30, 3.5, 4.5], [50, 50, 30, 4.75, 4.9]], donut: [[50, 50, 32, 3.4, 4.5], [50, 50, 32, 4.75, 4.9], [50, 50, 32, 0.5, 1]], cupcake: [[50, 58, 27, 3.9, 4.7], [50, 58, 27, 4.95, 5.05]] }[r.base];
+      const shine = { cookie: [[50, 50, 30, 3.5, 4.5], [50, 50, 30, 4.75, 4.9]], donut: [[50, 50, 32, 3.4, 4.5], [50, 50, 32, 4.75, 4.9], [50, 50, 32, 0.5, 1]], roll: [[50, 50, 30, 3.5, 4.4], [50, 50, 30, 4.65, 4.8]], cupcake: [[50, 58, 27, 3.9, 4.7], [50, 58, 27, 4.95, 5.05]] }[r.base];
+      if (r.base === 'roll') { c.save(); c.globalAlpha = 0.35; c.strokeStyle = '#6b3512'; c.lineWidth = 3; c.stroke(s.curl); c.restore(); }   // the swirl shows through
       if (shine) shine.forEach(a => { c.beginPath(); c.arc(...a); c.stroke(); }); else [[31, 25, 48], [53, 25, 56], [16, 55, 42], [48, 55, 52]].forEach(([x, y, x2]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y); c.stroke(); });
       c.restore();
     } else if (ice) {
       c.fillStyle = ice; c.fill(s.ice, 'evenodd'); c.lineWidth = 1.8; c.stroke(s.ice);
       c.save(); c.clip(s.ice, 'evenodd'); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath();
-      if (r.base === 'cookie') c.arc(50, 50, 27, 3.5, 4.5); else if (r.base === 'donut') c.arc(50, 50, 31, 3.5, 4.6);
+      if (r.base === 'roll') { c.save(); c.globalAlpha = 0.3; c.strokeStyle = '#6b3512'; c.lineWidth = 2.6; c.stroke(s.curl); c.restore(); c.arc(50, 50, 26, 3.5, 4.4); }
+      else if (r.base === 'cookie') c.arc(50, 50, 27, 3.5, 4.5); else if (r.base === 'donut') c.arc(50, 50, 31, 3.5, 4.6);
       else if (r.base === 'cupcake') { c.moveTo(24, 50); c.quadraticCurveTo(50, 58, 74, 48); c.moveTo(35, 33); c.quadraticCurveTo(50, 39, 64, 32); }
       c.stroke();
       if (cake) { c.fillStyle = 'rgba(255,255,255,.45)'; [[26, 20, 6], [10, 50, 10]].forEach(([x, y, n]) => { for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x + 4 + i * 8, y, 5 + (i % 3) * 1.4, 0, 7); c.fill(); } }); }

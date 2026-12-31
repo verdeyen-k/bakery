@@ -1,0 +1,70 @@
+const test = require('node:test'), assert = require('node:assert');
+const R = require('../rules.js');
+const seeded = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+const simple = { name: 'Dot', base: 'cookie', frosting: 1, tops: [['sprinkles', 0, 0, 0], ['sprinkles', 1, 1, 0]] };
+const plain = { name: 'Plain', base: 'cookie', frosting: null, tops: [] };
+
+test('inventing a recipe uses supplies and puts the first one in the case', () => {
+  const g = R.create(), had = { ...g.supplies }, r = R.invent(g, simple);
+  assert.equal(g.supplies.dough, had.dough - 1); assert.equal(g.supplies.frosting, had.frosting - 1); assert.equal(g.supplies.sprinkles, had.sprinkles - 2); assert.equal(g.case[r.id], 1);
+  assert.equal(R.invent(g, { ...plain, base: 'cake' }), null); assert.equal(R.invent(g, { ...plain, tops: [['gem', 0, 0, 0]] }), null);
+});
+test('every recipe sells for more than its supplies cost', () => {
+  const g = R.create();
+  Object.keys(R.BASES).forEach(base => [0, 7, 14].forEach(n => { const r = { base, frosting: 0, tops: Array(n).fill(['gem', 0, 0, 0]) }; assert.ok(R.price(g, r) > R.cost(r) * 1.5); }));
+});
+test('customers only order your recipes, and pay when you serve them', () => {
+  const g = R.create(), rng = seeded(5); const r = R.invent(g, plain);
+  for (let i = 0; i < 100 && !g.customers.length; i++) R.step(g, 0.2, rng);
+  assert.equal(g.customers[0].id, r.id); const before = g.money, s = R.serve(g, 0);
+  assert.equal(g.money, before + s.paid + s.tip); assert.equal(R.serve(g, 0), null);
+});
+test('nobody comes when there is nothing on the menu', () => { const g = R.create(); for (let i = 0; i < 300; i++) R.step(g, 0.2, seeded(3)); assert.equal(g.customers.length, 0); });
+test('workers remake recipes, get paid each day, and stop when there is no money', () => {
+  const g = R.create(), rng = seeded(9); g.money = 60; const r = R.invent(g, plain); const w = R.hire(g, rng);
+  assert.equal(g.money, 30); R.setJob(g, 0, r.id); g.recipes[0].off = true;   // no customers
+  const paid = [];
+  for (let i = 0; i < 305; i++) R.step(g, 0.2, rng).forEach(n => { if (n.type === 'payday') paid.push(n.paid); });
+  assert.ok(g.case[r.id] >= 3); assert.equal(paid.length, 1); assert.equal(paid[0], R.wage(w)); assert.equal(g.money, 30 - paid[0]);
+  g.money = 0; let news = []; for (let i = 0; i < 300; i++) news = news.concat(R.step(g, 0.2, rng));
+  assert.ok(news.some(n => n.type === 'strike')); assert.ok(g.workers[0].strike); g.money = 50; assert.ok(R.settle(g, 0)); assert.ok(!g.workers[0].strike);
+});
+test('you can never get totally stuck', () => {
+  const g = R.create(), r = R.invent(g, simple); g.money = 0; g.supplies = {}; g.case = {};
+  assert.ok(R.step(g, 0.1, seeded(1)).some(n => n.type === 'gift')); assert.ok(R.has(g, r));
+});
+test('forgetting a recipe cleans up everything', () => {
+  const g = R.create(), rng = seeded(2); g.money = 500; const r = R.invent(g, plain); R.hire(g, rng); R.setJob(g, 0, r.id); R.bake(g, r.id);
+  for (let i = 0; i < 40; i++) R.step(g, 0.2, rng);
+  R.forget(g, r.id); assert.equal(g.workers[0].job, 'rest'); for (let i = 0; i < 100; i++) R.step(g, 0.2, rng);
+});
+test('saving and loading', () => { const g = R.create(); R.invent(g, simple); assert.deepEqual(R.load(JSON.stringify(g)), g); assert.equal(R.load('nope'), null); assert.equal(R.load('{}'), null); });
+
+test('friends can help, but bad messages and throwing things away do nothing', () => {
+  const g = R.create(), rng = seeded(4); g.ovens.f1 = { queue: [], bake: null }; const r = R.act(g, 'invent', [{ ...simple, name: 'typed words' }], 'f1');
+  assert.equal(r.name, ''); assert.ok(R.act(g, 'bake', [r.id], 'f1')); for (let i = 0; i < 60; i++) R.step(g, 0.2, rng); assert.ok(g.case[r.id] >= 2);
+  const before = JSON.stringify(g);
+  [['forget', [r.id]], ['fire', [0]], ['constructor', []], ['buy', ['toString', 1]], ['buy', ['dough', -5]], ['buy', ['gem', 1]], ['unlock', ['dough']], ['job', [7, 'rest']], ['upgrade', ['__proto__']], ['invent', [{ base: 'cookie', tops: [['chips', 'x', 1, 1]] }]], ['invent', [null]], ['serve', []], ['bake', [99]], ['nope', 3]]
+    .forEach(([w, a]) => assert.ok(!R.act(g, w, a, 'f1'), w)); assert.equal(JSON.stringify(g), before);
+});
+
+// A pretend player who bakes, serves, shops, hires and upgrades
+function play(minutes, seed) {
+  const g = R.create(), rng = seeded(seed), log = []; R.invent(g, simple); R.invent(g, { name: 'Choc', base: 'cupcake', frosting: 2, tops: [['chips', 0, 0, 0], ['chips', 0, 0, 0], ['sprinkles', 0, 0, 0]] });
+  for (let t = 0; t < minutes * 60 * 5; t++) {
+    R.step(g, 0.2, rng);
+    if (t % 10 === 0) { const k = g.customers.findIndex(c => R.canServe(g, c)); if (k >= 0) R.serve(g, k); }
+    if (t % 15 === 0) {
+      if (g.ovens.me.queue.length < 2 && !R.caseFull(g)) R.bake(g, g.recipes.slice().sort((a, b) => (g.case[a.id] || 0) - (g.case[b.id] || 0))[0].id);
+      ['dough', 'frosting', 'sprinkles', 'chips'].forEach(k => { if (g.supplies[k] < 8 + 3 * g.workers.length) R.buy(g, k, 1); });
+      const spare = g.money - 25 - R.wages(g);
+      if (g.workers.length < R.maxWorkers(g) && spare > R.hireCost(g)) { R.hire(g, rng); const i = g.workers.length - 1; R.setJob(g, i, i === 1 ? 'serve' : i === 3 ? 'shop' : g.recipes[i % 2].id); }
+      const u = Object.keys(R.UPGRADES).sort((a, b) => R.upCost(g, a) - R.upCost(g, b))[0]; if (spare > R.upCost(g, u) * 1.3) R.upgrade(g, u);
+    }
+    if (t % 1500 === 1499) log.push(`${Math.round((t + 1) / 300)}min $${g.money} workers ${g.workers.length} up ${Object.values(g.up).join('/')} sold ${g.sold} sad ${g.sad}`);
+  }
+  return { g, log };
+}
+test('a normal player keeps growing', () => {
+  for (const seed of [11, 12, 13]) { const { g, log } = play(40, seed); if (process.env.SHOW) console.log(log.join('\n')); assert.ok(g.workers.length >= 3, log.join(' | ')); assert.ok(g.sold > 300, String(g.sold)); assert.ok(Object.values(g.up).reduce((a, b) => a + b) >= 10); }
+});

@@ -1,0 +1,24 @@
+# The Bakery 🧁
+
+Make up your own treats, sell them, and hire workers to remake your recipes! There's no end, so keep growing your bakery forever.
+
+Play it at **https://verdeyengames.com/bakery/**, or open `index.html` in a browser.
+
+## How to play
+
+- **Make a recipe:** pick a treat, a frosting colour and toppings, and tap to put them where you want. Sprinkles come in rainbow and 10 other colours. Give it a name!
+- **Customers** order your recipes. When one turns green, tap them to sell it. Be quick to get a tip!
+- **Supplies:** you start with some for free. Baking uses them up, and more cost money.
+- **Workers** remake a recipe again and again. They can also serve customers or buy supplies. New workers make silly mistakes, but they get better with practice.
+- **Pay day** is at the end of every day (60 seconds). If you can't pay a worker, they stop until you do.
+- **Upgrades:** a bigger sign, display case and kitchen, faster ovens, a longer line and a fancier shop. You can also unlock donuts, cakes and more toppings.
+- It saves by itself. If you run out of everything, Grandma brings you some supplies.
+
+## With friends
+
+Press **Open mine to friends** and tell them the 4-letter code. Up to 4 can play. Everybody gets their own oven, and you share the bakery and
+the money. More friends means more customers! It's saved on the device of whoever opened it. The names you type for treats stay on your own device.
+
+## The files
+
+`rules.js` is how it all works, `art.js` draws the treats, `ui.js` is the screen and `online.js` is for friends. Run `npm test` to check the rules.

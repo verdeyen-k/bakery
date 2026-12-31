@@ -1,0 +1,78 @@
+// Draws the treats and toppings. Everything is drawn in a 100 x 100 square.
+(function (root) {
+  'use strict';
+  const LINE = '#4a2c2a';
+  const COLORS = [['Pink', '#ff8fc0'], ['Chocolate', '#7a4528'], ['Vanilla', '#fff3d6'], ['Blue', '#6cc4f5'], ['Mint', '#8fe3bb'], ['Purple', '#b58cf0'], ['Yellow', '#ffdf5e'], ['Red', '#f0544f'], ['Orange', '#ffa548'], ['Green', '#7cc94f']];
+  const SPRINKLE = ['#ff5b8d', '#ffd23f', '#4fc3f7', '#7ed957', '#b07bf5', '#ffffff'];
+
+  function blob(p, cx, cy, r, bumps, wob) {   // a wobbly circle, for frosting
+    for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, q = r + Math.sin(a * bumps) * wob; p[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * q, cy + Math.sin(a) * q); }
+    p.closePath();
+  }
+  const make = fn => { const p = new Path2D(); fn(p); return p; };
+  // body: the baked part. ice: the frosting. on: where toppings can go
+  const SHAPES = {
+    cookie: { body: make(p => blob(p, 50, 50, 42, 11, 0.8)), ice: make(p => blob(p, 50, 50, 34, 8, 1.6)) },
+    donut: { body: make(p => { p.arc(50, 50, 43, 0, 7); p.closePath(); p.moveTo(64, 50); p.arc(50, 50, 14, 0, 7); }), ice: make(p => { blob(p, 50, 50, 37, 9, 2); p.moveTo(69, 50); p.arc(50, 50, 19, 0, 7); }) },
+    cupcake: {
+      body: make(p => { p.moveTo(22, 58); p.quadraticCurveTo(14, 40, 32, 34); p.quadraticCurveTo(50, 20, 68, 34); p.quadraticCurveTo(86, 40, 78, 58); p.closePath(); }),
+      ice: make(p => { p.moveTo(20, 62); p.bezierCurveTo(6, 58, 10, 44, 22, 44); p.bezierCurveTo(14, 34, 24, 28, 32, 28); p.bezierCurveTo(30, 16, 44, 14, 50, 6); p.bezierCurveTo(56, 14, 70, 16, 68, 28); p.bezierCurveTo(76, 28, 86, 34, 78, 44); p.bezierCurveTo(90, 44, 94, 58, 80, 62); p.closePath(); })
+    },
+    cake: { body: make(p => { p.rect(26, 20, 48, 32); p.rect(10, 50, 80, 40); }), ice: make(p => { p.rect(26, 20, 48, 32); p.rect(10, 50, 80, 40); }) }
+  };
+
+  const TOPS = {
+    sprinkles(c, seed, color) { for (let i = 0; i < 6; i++) { const a = seed + i * 137.5, d = 2 + (i * 53 % 7); c.save(); c.rotate(a * Math.PI / 180); c.translate(d, 0); c.rotate(a * 2.3); c.lineCap = 'round'; c.strokeStyle = LINE; c.lineWidth = 3.4; c.beginPath(); c.moveTo(-1.6, 0); c.lineTo(1.6, 0); c.stroke(); c.strokeStyle = color ? COLORS[color - 1][1] : SPRINKLE[(seed + i) % 6]; c.lineWidth = 2.2; c.stroke(); c.restore(); } },
+    chips(c) { c.fillStyle = '#4b2513'; c.beginPath(); c.moveTo(0, -5); c.quadraticCurveTo(2, -1, 5, 3); c.quadraticCurveTo(0, 7, -5, 3); c.quadraticCurveTo(-2, -1, 0, -5); c.fill(); c.fillStyle = '#8a5436'; c.beginPath(); c.arc(-1.5, 1, 1.1, 0, 7); c.fill(); },
+    cherry(c) { c.strokeStyle = '#3f8f2e'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -4); c.quadraticCurveTo(1, -11, 6, -13); c.stroke(); c.fillStyle = '#e0142f'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ffb3bd'; c.beginPath(); c.arc(-2, -2, 1.5, 0, 7); c.fill(); },
+    berry(c) { c.fillStyle = '#f0344a'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 9); c.bezierCurveTo(-11, 1, -8, -6, 0, -5); c.bezierCurveTo(8, -6, 11, 1, 0, 9); c.fill(); c.stroke(); c.fillStyle = '#ffe08a'; [[-3, -1], [3, -1], [0, 2], [-2, 4.5], [2, 4.5]].forEach(([x, y]) => c.fillRect(x - .5, y - .8, 1, 1.6)); c.fillStyle = '#4caf50'; c.beginPath(); c.moveTo(-6, -7); c.lineTo(0, -3); c.lineTo(6, -7); c.lineTo(1.5, -6); c.lineTo(0, -10); c.lineTo(-1.5, -6); c.fill(); },
+    cream(c) { c.fillStyle = '#fff'; c.strokeStyle = '#b9a7a0'; c.lineWidth = 1; [[0, 4, 8, 4], [0, 0, 6, 3.6], [0, -4, 3.6, 3]].forEach(([x, y, w, h]) => { c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill(); c.stroke(); }); c.beginPath(); c.moveTo(-2, -6); c.quadraticCurveTo(0, -12, 2, -11); c.lineTo(2.5, -6); c.fill(); },
+    mallow(c) { c.fillStyle = '#ffd9e8'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.roundRect(-5, -4.5, 10, 10, 3); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, -3.6, 5, 2.3, 0, 0, 7); c.fill(); c.stroke(); },
+    star(c) { c.fillStyle = '#ffd21f'; c.strokeStyle = LINE; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3.4 : 7.5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); },
+    candle(c) { c.fillStyle = '#7ecbff'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.rect(-2.2, -9, 4.4, 14); c.fill(); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 1.4; [-5, -1, 3].forEach(y => { c.beginPath(); c.moveTo(-2, y + 1.5); c.lineTo(2, y - 1.5); c.stroke(); }); c.fillStyle = '#ff9d1f'; c.beginPath(); c.moveTo(0, -18); c.quadraticCurveTo(5, -11, 0, -9.5); c.quadraticCurveTo(-5, -11, 0, -18); c.fill(); c.fillStyle = '#ffe66b'; c.beginPath(); c.arc(0, -11.5, 1.4, 0, 7); c.fill(); },
+    gem(c) { c.fillStyle = '#5ff0e0'; c.strokeStyle = LINE; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-7, -2); c.lineTo(-4, -6); c.lineTo(4, -6); c.lineTo(7, -2); c.lineTo(0, 7); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(-7, -2); c.lineTo(7, -2); c.moveTo(-2.5, -2); c.lineTo(0, 6); c.lineTo(2.5, -2); c.stroke(); },
+    dough(c) { c.fillStyle = '#f3d6a2'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.ellipse(0, 1, 9, 6.5, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-4, -1); c.quadraticCurveTo(0, -3.5, 3, 0); c.stroke(); },
+    frosting(c) { c.fillStyle = '#ff8fc0'; c.strokeStyle = LINE; c.lineWidth = 1; [[0, 5, 8.5, 3.6], [0, 0, 6.2, 3.4], [0, -4.5, 3.6, 3]].forEach(([x, y, w, h]) => { c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill(); c.stroke(); }); }
+  };
+  const TURNS = { chips: 1, star: 1, gem: 1, mallow: 1 };
+
+  function top(c, [kind, x, y, turn, color], big) { c.save(); c.translate(x, y); if (big) c.scale(big, big); if (TURNS[kind]) c.rotate((turn % 60 - 30) * Math.PI / 180); TOPS[kind](c, turn, color); c.restore(); }
+  function treat(c, r) {
+    const s = SHAPES[r.base], ice = r.frosting == null ? null : COLORS[r.frosting][1], cake = r.base === 'cake';
+    c.lineJoin = 'round'; c.strokeStyle = LINE; c.lineWidth = 2.4;
+    if (cake) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(50, 90, 48, 6, 0, 0, 7); c.fill(); c.stroke(); }
+    if (r.base === 'cupcake') {
+      c.fillStyle = '#e8b06a'; c.fill(s.body); c.stroke(s.body);
+      c.fillStyle = '#58c4c0'; c.beginPath(); c.moveTo(18, 56); c.lineTo(82, 56); c.lineTo(73, 95); c.lineTo(27, 95); c.closePath(); c.fill(); c.stroke(); c.lineWidth = 1.2; [30, 40, 50, 60, 70].forEach(x => { c.beginPath(); c.moveTo(x, 58); c.lineTo(50 + (x - 50) * 0.75, 94); c.stroke(); }); c.lineWidth = 2.4;
+    } else { c.fillStyle = cake ? '#edbd78' : '#dda05b'; c.fill(s.body, 'evenodd'); c.stroke(s.body); if (r.base === 'cookie' && !ice) { c.fillStyle = 'rgba(120,70,30,.35)'; [[34, 36], [62, 30], [70, 58], [42, 66], [52, 48], [28, 56]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); }); } }
+    if (cake && !ice) { c.fillStyle = '#c98b48'; c.fillRect(27, 34, 46, 4); c.fillRect(11, 67, 78, 5); }
+    if (ice) {
+      c.fillStyle = ice; c.fill(s.ice, 'evenodd'); c.lineWidth = 1.8; c.stroke(s.ice);
+      c.save(); c.clip(s.ice, 'evenodd'); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath();
+      if (r.base === 'cookie') c.arc(50, 50, 27, 3.5, 4.5); else if (r.base === 'donut') c.arc(50, 50, 31, 3.5, 4.6);
+      else if (r.base === 'cupcake') { c.moveTo(24, 50); c.quadraticCurveTo(50, 58, 74, 48); c.moveTo(35, 33); c.quadraticCurveTo(50, 39, 64, 32); }
+      c.stroke();
+      if (cake) { c.fillStyle = 'rgba(255,255,255,.45)'; [[26, 20, 6], [10, 50, 10]].forEach(([x, y, n]) => { for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x + 4 + i * 8, y, 5 + (i % 3) * 1.4, 0, 7); c.fill(); } }); }
+      c.restore();
+    }
+    r.tops.forEach(t => top(c, t));
+  }
+  const tester = document.createElement('canvas').getContext('2d');
+  // Can a topping go here?
+  const fits = (r, x, y) => { const s = SHAPES[r.base]; return tester.isPointInPath(s.body, x, y, 'evenodd') || (r.frosting != null && tester.isPointInPath(s.ice, x, y, 'evenodd')); };
+
+  const kept = new Map();   // finished pictures, so they're only drawn once
+  function picture(key, draw) {
+    if (!kept.has(key)) {
+      if (kept.size > 300) kept.clear();
+      const cv = document.createElement('canvas'); cv.width = cv.height = 160; const c = cv.getContext('2d'); c.scale(1.6, 1.6); draw(c); kept.set(key, cv.toDataURL());
+    }
+    const i = new Image(); i.src = kept.get(key); i.alt = ''; i.draggable = false; return i;
+  }
+  root.Art = {
+    COLORS, treat, fits,
+    treatPic: r => picture(JSON.stringify([r.base, r.frosting, r.tops]), c => treat(c, r)),
+    sprinklePic: color => picture('sprinkles' + color, c => top(c, ['sprinkles', 50, 52, 30, color], 4)),
+    supplyPic: k => picture(k, c => top(c, [k, 50, k === 'candle' ? 66 : k === 'cherry' ? 60 : 52, 30], 4))
+  };
+})(this);

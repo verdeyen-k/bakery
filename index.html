@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Bakery</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#4a2c2a; --bg:#bfe9e2; --panel:#fffaf0; --pink:#ff7fb0; --wood:#c98b52; --good:#3f9d4b; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:var(--ink); background:var(--bg); font-family:'Fredoka', ui-rounded, system-ui, sans-serif; -webkit-user-select:none; user-select:none; }
+  [hidden] { display:none !important; }
+  .wrap { max-width:1080px; margin:0 auto; padding:10px 10px 30px; }
+  h1 { margin:0 0 10px; text-align:center; font-size:clamp(34px,8vw,60px); line-height:1; color:#fff; -webkit-text-stroke:8px var(--ink); paint-order:stroke fill; }
+  .panel { background:var(--panel); border:4px solid var(--ink); border-radius:20px; padding:14px; }
+  button { font:600 17px 'Fredoka', sans-serif; color:var(--ink); background:#fff; border:3px solid var(--ink); border-radius:14px; padding:8px 12px; cursor:pointer; touch-action:manipulation; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:4px solid #1f6fe0; outline-offset:2px; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.big { font-size:23px; padding:10px 26px; background:#d63a7a; color:#fff; }
+  button.on { background:var(--ink); color:#fff; }
+  button.small { font-size:15px; padding:5px 9px; border-width:2px; }
+  select, input { font:600 16px 'Fredoka', sans-serif; padding:7px; border-radius:12px; border:3px solid var(--ink); background:#fff; color:var(--ink); max-width:100%; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .mid { justify-content:center; }
+  img { display:block; }
+
+  #menu { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:14px; text-align:center; font-size:18px; }
+  #joincode { width:96px; text-align:center; text-transform:uppercase; font-size:20px; }
+  .online { border-top:3px dashed var(--ink); padding-top:12px; display:flex; flex-direction:column; gap:8px; }
+  #neterror { min-height:22px; font-size:16px; }
+  #menu ul { text-align:left; margin:8px 0 0; padding-left:22px; font-size:16px; line-height:1.4; }
+
+  #top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+  .chip { background:var(--panel); border:3px solid var(--ink); border-radius:14px; padding:4px 12px; font-size:18px; font-weight:600; }
+  #money { background:#ffe27a; font-size:23px; }
+  #friends { display:flex; gap:4px; align-items:center; }
+  .dot { width:20px; height:20px; border-radius:50%; border:3px solid var(--ink); display:inline-block; }
+  #leave { margin-left:auto; }
+
+  #shop { padding:0; overflow:hidden; background:#ffe9c9; }
+  .awning { height:26px; background:repeating-linear-gradient(90deg, var(--pink) 0 36px, #fff 36px 72px); border-bottom:4px solid var(--ink); }
+  #line { display:flex; gap:8px; overflow-x:auto; padding:10px; min-height:172px; align-items:flex-end; }
+  #line .empty { margin:auto; font-size:18px; text-align:center; }
+  .cust { flex:none; width:104px; padding:0; border:0; background:none; display:flex; flex-direction:column; align-items:center; opacity:1 !important; }
+  .bubble { position:relative; background:#fff; border:3px solid var(--ink); border-radius:16px; padding:3px 6px; display:flex; align-items:center; font-size:20px; }
+  .bubble img { width:56px; height:56px; }
+  .cust:not(:disabled) .bubble { background:#c9f5bd; border-color:var(--good); }
+  .cust .face { font-size:46px; line-height:1.1; }
+  .cust .tag { font-size:14px; }
+  .bar { width:80%; height:9px; border:2px solid var(--ink); border-radius:6px; background:#fff; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--good); }
+  #casebox { background:linear-gradient(#e6fbff,#c5eef7); border-top:4px solid var(--ink); border-bottom:12px solid var(--wood); padding:8px 10px; }
+  #casebox h2 { margin:0 0 4px; font-size:16px; }
+  #case { display:flex; flex-wrap:wrap; gap:6px; min-height:58px; align-items:center; }
+  .slot { position:relative; }
+  .slot img { width:54px; height:54px; }
+  .slot b { position:absolute; right:-3px; bottom:-3px; min-width:22px; height:22px; line-height:22px; text-align:center; font-size:14px; border-radius:11px; background:var(--ink); color:#fff; padding:0 4px; }
+
+  #news { min-height:26px; margin:8px 4px; font-size:17px; text-align:center; font-weight:600; }
+  #tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:8px; }
+  #tabs button { padding:9px 2px; font-size:clamp(14px,3.8vw,18px); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
+  .card { background:#fff; border:3px solid var(--ink); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:7px; font-size:16px; }
+  .card.off { opacity:.6; }
+  .card h3 { margin:0; font-size:18px; line-height:1.1; overflow-wrap:break-word; }
+  .card .head > div { min-width:0; }
+  .card .head { display:flex; gap:10px; align-items:center; }
+  .card .head img { width:64px; height:64px; flex:none; }
+  .card .head .face { font-size:44px; line-height:1; }
+  .needs { display:flex; flex-wrap:wrap; gap:4px 9px; font-size:15px; }
+  .needs span { display:flex; align-items:center; gap:2px; }
+  .needs img { width:24px; height:24px; }
+  .needs .no { color:#c21f1f; font-weight:700; text-decoration:underline; }
+  .card .bar { width:100%; }
+  .low { color:#c21f1f; }
+  #oven { display:flex; gap:10px; align-items:center; margin-bottom:10px; font-size:17px; min-height:40px; }
+  #oven .bar { width:auto; flex:1; height:16px; }
+  #oven img { width:40px; height:40px; }
+
+  .over { position:fixed; inset:0; background:rgba(60,30,30,.65); display:flex; align-items:flex-start; justify-content:center; padding:10px; z-index:9; overflow:auto; }
+  .over .panel { width:100%; max-width:760px; margin:auto; }
+  #maker { display:grid; grid-template-columns:minmax(0,330px) minmax(0,1fr); gap:14px; }
+  #maker h2 { margin:0; font-size:24px; }
+  #plate { width:100%; aspect-ratio:1; background:#d9f3ef; border:4px solid var(--ink); border-radius:18px; touch-action:manipulation; cursor:copy; display:block; }
+  .tools { display:flex; flex-direction:column; gap:10px; }
+  .tools .row { gap:6px; }
+  .tools b { width:100%; }
+  .sw { width:36px; height:36px; border-radius:50%; padding:0; }
+  .sw.on { outline:4px solid #1f6fe0; outline-offset:2px; }
+  .top { display:flex; flex-direction:column; align-items:center; padding:3px 6px; font-size:14px; min-width:54px; }
+  .top img { width:36px; height:36px; }
+  @media (max-width:640px) {
+    #maker { grid-template-columns:1fr; }
+    #plate { max-width:280px; margin:0 auto; }
+    .cust { width:92px; }
+    .grid { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); }
+    .card { padding:8px; }
+    .card .head { gap:6px; }
+    .card .head img { width:40px; height:40px; }
+    .card h3 { font-size:15px; }
+    .card button { font-size:15px; padding:7px 9px; }
+    #page { padding:8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The Bakery</h1>
+  <div id="menu" class="panel">
+    <div>Make up your own treats, sell them, and hire workers to remake your recipes!</div>
+    <div class="row mid"><button class="big" id="open"></button></div>
+    <div class="online">
+      <b>Run a bakery with friends</b>
+      <div class="row mid">
+        <button id="make">Open mine to friends</button>
+        <form id="joinform" class="row"><input id="joincode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join</button></form>
+      </div>
+      <div id="neterror" role="status"></div>
+    </div>
+    <details>
+      <summary><b>How to play</b></summary>
+      <ul>
+        <li>Make a <b>recipe</b>: pick a treat, frosting and toppings, and put them where you want. Frosting and sprinkles come in lots of colours!</li>
+        <li>Customers order your recipes. When one turns <b>green</b>, tap them to sell it!</li>
+        <li>Baking uses up <b>supplies</b>, and supplies cost money. Buy more before you run out!</li>
+        <li><b>Workers</b> remake a recipe again and again. They can also serve customers or go shopping. They get better with practice!</li>
+        <li>Workers get <b>paid</b> at the end of every day. If you can't pay, they stop working.</li>
+        <li>Upgrade your bakery and keep growing it forever. It saves by itself.</li>
+        <li><b>With friends:</b> everybody has their own oven and shares the same bakery and money. The bakery belongs to whoever opened it.</li>
+      </ul>
+    </details>
+    <div class="row mid"><button id="reset" class="small" hidden></button></div>
+  </div>
+
+  <div id="game" hidden>
+    <div id="top"><span id="money" class="chip"></span><span id="day" class="chip"></span><span id="friends" class="chip" hidden></span><button id="leave" class="small">Menu</button></div>
+    <div id="shop" class="panel">
+      <div class="awning"></div>
+      <div id="line"></div>
+      <div id="casebox"><h2 id="casetitle"></h2><div id="case"></div></div>
+    </div>
+    <div id="news" role="status"></div>
+    <div id="tabs"></div>
+    <div id="page" class="panel"></div>
+  </div>
+</div>
+
+<div id="makerbox" class="over" hidden><div class="panel" id="maker">
+  <div><canvas id="plate" width="640" height="640" aria-label="Your treat. Tap to add toppings."></canvas><div class="row mid" style="margin-top:8px"><button id="undo">Undo</button><button id="clear">Take toppings off</button></div></div>
+  <div class="tools">
+    <h2>New recipe</h2>
+    <div class="row" id="mbase"></div>
+    <div class="row" id="mfrost"></div>
+    <div class="row" id="mtops"></div>
+    <div class="row" id="msprink"></div>
+    <div id="mname"><input id="mtext" maxlength="20" placeholder="Name your treat" aria-label="Name your treat" autocomplete="off"></div>
+    <div id="mprice"></div>
+    <div class="row"><button class="big" id="mbake">Bake it!</button><button id="mclose">Never mind</button></div>
+  </div>
+</div></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="rules.js"></script>
+<script src="art.js"></script>
+<script src="online.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

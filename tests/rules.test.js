@@ -67,6 +67,21 @@ test('the Alien Attractor brings more aliens and UFOs, even to old bakeries', ()
     const n = { all: 0, line: 0, ufo: 0 }; for (let i = 0; i < 40000; i++) { R.step(old, 0.2, rng); old.customers.forEach(c => { n.all++; if (c.car ? c.face % 12 === 11 : c.face === 18) n[c.car ? 'ufo' : 'line']++; }); old.customers = []; } console.log(`# level ${level}: ${n.line} aliens, ${n.ufo} UFOs, out of ${n.all}`); return n; };
   const a = seen(0), b = seen(5), c = seen(30); assert.ok(b.line > a.line * 2 && b.ufo > a.ufo * 1.5); assert.ok(c.line + c.ufo > b.line + b.ufo && c.line + c.ufo < c.all * 0.75);
 });
+test('workers fall asleep and wake up, Dumpling most of all, but never the star', () => {
+  const g = R.create(), rng = seeded(11); g.money = 1e9; g.up.kitchen = 9; for (let i = 0; i < 9; i++) R.hire(g, rng); g.workers.forEach((w, i) => { w.name = i === 1 ? 'Dumpling' : 'W' + i; w.job = 'serve'; }); R.act(g, 'star', [0]);
+  const naps = Array(9).fill(0); let most = 0; for (let i = 0; i < 60000; i++) { R.step(g, 0.2, rng).forEach(n => { if (n.type === 'nap') naps[n.i]++; }); most = Math.max(most, R.asleep(g)); }
+  console.log('# naps in 200 minutes: ' + naps.join(' ')); assert.equal(naps[0], 0); assert.ok(naps[1] > Math.max(...naps.slice(2))); assert.ok(naps.slice(2).every(n => n > 0)); assert.equal(most, 2);
+  g.workers.forEach(w => { w.nap = 0; }); assert.ok(!R.act(g, 'wake', [2])); g.workers[2].nap = 20; assert.ok(R.act(g, 'wake', [2])); assert.equal(R.asleep(g), 0); assert.equal(g.woken, 1); assert.ok(!R.act(g, 'wake', [99]));
+});
+test('customers wait long enough for fancy orders', () => {
+  const g = R.create(), cake = { base: 'wedding', frosting: 0, glaze: true, tops: Array(14).fill(['goo', 0, 0, 0]) };
+  assert.equal(R.patience(g, plain, 1), 50); assert.ok(R.patience(g, cake, 3) > 3 * R.bakeTime(g, cake)); console.log('# 3 goo cakes: ' + Math.round(R.patience(g, cake, 3)) + ' seconds');
+});
+test('trophies come once, and old bakeries get the ones they earned', () => {
+  const g = R.create(); R.invent(g, plain); delete g.trophies; delete g.ufos; delete g.woken; Object.assign(g, { day: 156, time: 155.5 * 60, sold: 1200, money: 9000 }); g.up.alien = 15;
+  const old = R.load(JSON.stringify(g)), n = R.step(old, 0.2, seeded(1)).filter(n => n.type === 'trophy'); assert.equal(n.length, 1); ['day100', 'sold1000', 'richer'].forEach(k => assert.ok(old.trophies.includes(k), k)); assert.ok(!old.trophies.includes('ufo'));
+  assert.ok(!R.step(old, 0.2, seeded(1)).some(n => n.type === 'trophy')); old.customers = [{ face: 23, id: 1, n: 1, left: 9, max: 9, car: true }]; old.case[1] = 3; R.serve(old, 0); assert.deepEqual(R.step(old, 0.2, seeded(1)).find(n => n.type === 'trophy').won, ['alien', 'ufo']); assert.equal(Object.keys(R.TROPHIES).length, 21);
+});
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
   assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);

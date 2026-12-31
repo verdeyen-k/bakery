@@ -37,7 +37,8 @@
   #money { background:#ffe27a; font-size:23px; }
   #friends { display:flex; gap:4px; align-items:center; }
   .dot { width:20px; height:20px; border-radius:50%; border:3px solid var(--ink); display:inline-block; }
-  #leave { margin-left:auto; }
+  #cups { margin-left:auto; }
+  #cups.on { background:var(--ink); color:#fff; }
 
   #shop { padding:0; overflow:hidden; background:#ffe9c9; }
   .awning { height:26px; background:repeating-linear-gradient(90deg, var(--pink) 0 36px, #fff 36px 72px); border-bottom:4px solid var(--ink); }
@@ -69,6 +70,8 @@
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
   .card { background:#fff; border:3px solid var(--ink); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:7px; font-size:16px; }
   .card.star { background:#fff3b8; border-color:#b8860b; }
+  .card.nap { background:#dfe6ff; }
+  .card.nap .face { opacity:.55; transform:rotate(-90deg); }
   .card.off { opacity:.6; }
   .card h3 { margin:0; font-size:18px; line-height:1.1; overflow-wrap:break-word; }
   .card .head > div { min-width:0; }
@@ -103,6 +106,9 @@
     #plate { max-width:210px; margin:0 auto; }
     .cust { width:92px; }
     .grid { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); }
+    #top { gap:5px; }
+    #top .chip { font-size:14px; padding:4px 8px; }
+    #top button { font-size:14px; padding:5px 8px; }
     .card { padding:8px; }
     .card .head { gap:6px; }
     .card .head img { width:40px; height:40px; }
@@ -134,6 +140,8 @@
         <li>Baking uses up <b>supplies</b>, and supplies cost money. Buy more before you run out!</li>
         <li><b>Workers</b> remake a recipe again and again. They can also serve customers or go shopping. They get better with practice!</li>
         <li>Give your best worker a ⭐ to make them <b>Employee of the Month</b>. They work much faster!</li>
+        <li>Workers fall <b>asleep</b> sometimes 💤. Wake them up in Workers! The Employee of the Month never sleeps.</li>
+        <li>Tap the 🏆 to see your <b>trophies</b>.</li>
         <li>Workers get <b>paid</b> at the end of every day. If you can't pay, they stop working.</li>
         <li>Unlock a <b>drive-through</b> in Upgrades if you want one. Cars buy more treats and pay more. You can close it any time. </li>
         <li>Sell to <b>aliens</b> to get <b>alien goo</b>! You can't buy it. An alien in line leaves 1, and a UFO at the drive-through leaves 3. Get the <b>Alien Attractor</b> in Upgrades to see more of them.</li>
@@ -145,7 +153,7 @@
   </div>
 
   <div id="game" hidden>
-    <div id="top"><span id="money" class="chip"></span><span id="day" class="chip"></span><span id="friends" class="chip" hidden></span><button id="leave" class="small">Menu</button></div>
+    <div id="top"><span id="money" class="chip"></span><span id="day" class="chip"></span><span id="friends" class="chip" hidden></span><button id="cups" class="small" aria-label="Trophies"></button><button id="leave" class="small">Menu</button></div>
     <div id="shop" class="panel">
       <div class="awning"></div>
       <div id="line"></div>
@@ -175,7 +183,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script>
   // Is there a newer version than the one this browser remembered? Then get it. (Change VERSION, version.txt and every ?v= together.)
-  const VERSION = '8';
+  const VERSION = '9';
   function newest() {
     if (!location.protocol.startsWith('http')) return;
     fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : VERSION).then(t => {
@@ -185,9 +193,9 @@
   }
   newest();
 </script>
-<script src="rules.js?v=8"></script>
-<script src="art.js?v=8"></script>
-<script src="online.js?v=8"></script>
-<script src="ui.js?v=8"></script>
+<script src="rules.js?v=9"></script>
+<script src="art.js?v=9"></script>
+<script src="online.js?v=9"></script>
+<script src="ui.js?v=9"></script>
 </body>
 </html>

@@ -30,6 +30,7 @@
     if (!ok) return;
     if (what === 'serve') toast(`Sold! +$${ok.paid}${ok.tip ? ` and a $${ok.tip} tip!` : ''}${ok.goo ? ` 🛸 The aliens left you ${ok.goo} alien goo!` : ''}`);
     if (what === 'hire') toast(`${ok.name} works here now! Give them a job.`);
+    if (what === 'wake') toast(`⏰ ${ok.name} woke up!`);
     if (what === 'star') toast(`⭐ ${ok.name} is the Employee of the Month!`);
     if (what === 'drive' && G.drive === 'open') toast('Beep beep! Your drive-through is open!');
     if (what === 'invent' && G.recipes.length === 1) toast('Your first recipe! Customers are on their way.');
@@ -39,6 +40,8 @@
   function tell(n) {
     if (n.type === 'sale') { if (n.goo) toast(`🛸 The aliens left you ${n.goo} alien goo!`); }
     else if (n.type === 'oops') toast(`Oops! ${n.w.name} ${n.text}.`);
+    else if (n.type === 'nap') toast(`💤 ${n.w.name} fell asleep! Go to Workers to wake them up.`);
+    else if (n.type === 'trophy') toast(n.won.length === 1 ? `🏆 New trophy: ${R.TROPHIES[n.won[0]].name}!` : `🏆 You got ${n.won.length} trophies! Tap the cup to see them.`);
     else if (n.type === 'level') toast(`${n.w.name} got better! Level ${n.w.level}!`);
     else if (n.type === 'payday') toast(`Pay day! You paid your workers $${n.paid}.`);
     else if (n.type === 'strike') toast(`You couldn't pay ${n.w.name}, so they stopped working!`);
@@ -99,7 +102,7 @@
   function coast(dt) {
     G.time += dt; G.customers.forEach(c => { c.left = Math.max(0, c.left - dt); });
     Object.values(G.ovens).forEach(o => { if (o.bake) o.bake.t = Math.min(1, o.bake.t + dt / R.bakeTime(G, R.recipe(G, o.bake.id))); });
-    G.workers.forEach(w => { if (w.making && !w.strike) w.t = Math.min(1, w.t + dt * R.speed(w) / R.bakeTime(G, R.recipe(G, w.making))); });
+    G.workers.forEach(w => { if (w.making && !w.strike && !(w.nap > 0)) w.t = Math.min(1, w.t + dt * R.speed(w) / R.bakeTime(G, R.recipe(G, w.making))); });
   }
   async function connect(how) {
     const buttons = [...$('menu').querySelectorAll('button')]; buttons.forEach(b => { b.disabled = true; }); $('neterror').textContent = 'Connecting...';
@@ -164,8 +167,9 @@
     $('casetitle').textContent = `Display case: ${R.inCase(G)} of ${R.room(G)}`;
     part('case', G.recipes.map(r => [r.id, G.case[r.id] || 0]), () => G.recipes.filter(r => G.case[r.id]).map(r => { const s = el('div', 'slot'); s.title = title(r); s.append(Art.treatPic(r), el('b', '', G.case[r.id])); return s; }));
 
-    const upset = G.workers.some(w => w.strike);
-    part('tabs', [tab, upset], () => [['recipes', 'Recipes'], ['supplies', 'Supplies'], ['workers', 'Workers'], ['upgrades', 'Upgrades']].map(([k, t]) => btn(t + (k === 'workers' && upset ? ' ❗' : ''), () => { tab = k; draw(); }, tab === k ? 'on' : '')));
+    $('cups').textContent = `🏆 ${G.trophies.length}`; $('cups').classList.toggle('on', tab === 'trophies');
+    const upset = G.workers.some(w => w.strike), naps = R.asleep(G) > 0;
+    part('tabs', [tab, upset, naps], () => [['recipes', 'Recipes'], ['supplies', 'Supplies'], ['workers', 'Workers'], ['upgrades', 'Upgrades']].map(([k, t]) => btn(t + (k !== 'workers' ? '' : upset ? ' ❗' : naps ? ' 💤' : ''), () => { tab = k; draw(); }, tab === k ? 'on' : '')));
     const busy = document.activeElement;   // don't close a list somebody is choosing from
     if (!(busy && busy.tagName === 'SELECT' && $('page').contains(busy))) part('page', [tab, pages[tab].key()], pages[tab].build);
     if (pages[tab].bars) pages[tab].bars();
@@ -216,18 +220,18 @@
       }
     },
     workers: {
-      key: () => [G.workers.map(w => [w.name, w.face, w.level, w.job, w.star, w.strike, w.strike && G.money >= R.wage(w)]), G.recipes.map(r => [r.id, r.name]), G.money >= R.hireCost(G), R.maxWorkers(G), mode],
+      key: () => [G.workers.map(w => [w.name, w.face, w.level, w.job, w.star, w.nap > 0, w.strike, w.strike && G.money >= R.wage(w)]), G.recipes.map(r => [r.id, r.name]), G.money >= R.hireCost(G), R.maxWorkers(G), mode],
       build() {
         const grid = el('div', 'grid'), hire = el('div', 'card');
         hire.append(el('h3', '', `Workers: ${G.workers.length} of ${R.maxWorkers(G)}`), G.workers.length >= R.maxWorkers(G) ? el('div', '', 'Get a bigger kitchen in Upgrades to hire more.') : costBtn('Hire somebody', R.hireCost(G), () => go('hire'))); grid.append(hire);
         G.workers.forEach((w, i) => {
-          const c = el('div', 'card' + (w.star ? ' star' : '')), h = el('div', 'head'), t = el('div'), s = el('select'); t.append(el('h3', '', w.name), el('div', '', `Level ${w.level} · $${R.wage(w)} a day`)); h.append(el('span', 'face', WORKERS[w.face] || WORKERS[0]), t);
+          const c = el('div', 'card' + (w.star ? ' star' : '')), h = el('div', 'head'), t = el('div'), s = el('select'); t.append(el('h3', '', w.name), el('div', '', `Level ${w.level} · $${R.wage(w)} a day`)); h.append(el('span', 'face', WORKERS[w.face] || WORKERS[0]), t); if (w.nap > 0) c.classList.add('nap');
           if (w.star) t.append(el('b', '', '⭐ Employee of the Month'));
           s.setAttribute('aria-label', w.name + "'s job");
           [['rest', 'Have a rest'], ['serve', 'Serve customers'], ['shop', 'Buy supplies'], ...G.recipes.map(r => [r.id, 'Make ' + title(r)])].forEach(([v, text]) => { const o = el('option', '', text); o.value = v; s.append(o); });
           s.value = w.job; s.onchange = () => { const v = s.value; s.blur(); go('job', i, /^\d+$/.test(v) ? +v : v); };
           c.append(h, s);
-          if (w.strike) c.append(el('b', 'low', 'Not working! Pay me!'), costBtn('Pay', R.wage(w), () => go('settle', i))); else c.append(bar());
+          if (w.strike) c.append(el('b', 'low', 'Not working! Pay me!'), costBtn('Pay', R.wage(w), () => go('settle', i))); else if (w.nap > 0) c.append(btn('💤 Wake up!', () => go('wake', i))); else c.append(bar());
           const row = el('div', 'row'); if (!w.star) row.append(btn('⭐ Give star', () => go('star', i), 'small')); if (mode !== 'guest') row.append(sure('Say goodbye', () => go('fire', i))); c.append(row);
           c.dataset.i = i; grid.append(c);
         });
@@ -242,6 +246,16 @@
         Object.entries(R.UPGRADES).forEach(([k, u]) => grid.append(shopCard(null, u.name + (G.up[k] ? ` (level ${G.up[k]})` : ''), u.about, false, costBtn('Upgrade', R.upCost(G, k), () => go('upgrade', k))))); return [el('b', '', `Treats sold: ${G.sold}`), grid]; }
     }
   };
+
+  pages.trophies = {
+    key: () => [G.trophies],
+    build() {
+      const grid = el('div', 'grid'), all = Object.entries(R.TROPHIES);
+      all.forEach(([k, t]) => { const got = G.trophies.includes(k), c = shopCard(el('span', 'face', got ? t.pic : '🔒'), t.name, t.about, false); c.classList.add(got ? 'star' : 'off'); grid.append(c); });
+      return [el('b', '', `Trophies: ${G.trophies.length} of ${all.length}`), grid];
+    }
+  };
+  $('cups').onclick = () => { tab = 'trophies'; draw(); };
 
   // ---------- Making up a recipe ----------
   let M = null, hand = 'sprinkles', sprinkle = 0;   // sprinkle: 0 is rainbow, then the same colours as frosting

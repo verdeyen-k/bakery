@@ -28,7 +28,7 @@
   function create() {
     return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut', 'cake', 'roll'], tops: ['sprinkles', 'chips'],
       recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0, alien: 0 }, sad: 0,
-      drive: 'none', nextCar: 5 };   // drive: 'none' (not unlocked), 'open' or 'closed'
+      drive: 'none', nextCar: 5, trophies: [], ufos: 0, woken: 0 };   // drive: 'none' (not unlocked), 'open' or 'closed'
   }
 
   // ---------- Recipes ----------
@@ -89,6 +89,10 @@
   const wage = w => 6 + 2 * w.level, wages = g => g.workers.reduce((s, w) => s + wage(w), 0);
   const STAR = 1.5;   // how much faster the Employee of the Month works
   const speed = w => (0.7 + 0.1 * w.level) * (w.star ? STAR : 1), oops = w => Math.max(0.02, 0.14 - 0.02 * w.level);
+  // Workers fall asleep sometimes. Tap them to wake them up, or they wake up by themselves. Dumpling is the sleepiest, and the Employee of the Month never sleeps.
+  const NAP = 25, sleepy = w => w.star || w.job === 'rest' ? 0 : (w.name === 'Dumpling' ? 4 : 1) / 500;   // the chance each second
+  const asleep = g => g.workers.filter(w => w.nap > 0).length, maxAsleep = g => 1 + Math.floor(g.workers.length / 8);
+  function wake(g, i) { const w = g.workers[i]; if (!(w.nap > 0)) return false; w.nap = 0; g.woken++; return w; }
   function hire(g, rng) {
     if (g.workers.length >= maxWorkers(g) || !pay(g, hireCost(g))) return null;
     const free = NAMES.filter(n => !g.workers.some(w => w.name === n)), pool = free.length ? free : NAMES;
@@ -108,12 +112,13 @@
   // How many of a treat could we sell? Treats with goo run out, so nobody orders more than we can make.
   const canMake = (g, r) => { const goo = needs(r).goo; return goo ? (g.case[r.id] || 0) + Math.floor((g.supplies.goo || 0) / goo) : Infinity; };
   const lure = g => 0.6 * (1 - Math.pow(0.88, g.up.alien));   // the Alien Attractor: 7% more aliens at level 1, and never more than 60%
+  const patience = (g, r, n) => Math.max(45 + 5 * n, 30 + n * bakeTime(g, r) * 1.4);   // seconds. Long enough to bake the whole order, even for fancy treats
   function arrive(g, rng, car) {
     const all = menu(g).filter(r => canMake(g, r) > 0); if (!all.length) return;
     const ready = all.filter(r => g.case[r.id] > 0), pick = ready.length && rng() < 0.6 ? ready : all;
-    const n = car ? 2 + Math.floor(rng() * 3) : 1 + Math.floor(rng() * (1 + g.up.sign / 4)), wait = 45 + 5 * n;
-    const lured = rng() < lure(g), face = lured ? (car ? UFO : ALIEN) : Math.floor(rng() * FACES), r = pick[Math.floor(rng() * pick.length)];
-    g.customers.push({ face, id: r.id, n: Math.min(n, 6, canMake(g, r)), left: wait, max: wait, car: !!car });
+    const n = car ? 2 + Math.floor(rng() * 3) : 1 + Math.floor(rng() * (1 + g.up.sign / 4)), r = pick[Math.floor(rng() * pick.length)], many = Math.min(n, 6, canMake(g, r));
+    const lured = rng() < lure(g), face = lured ? (car ? UFO : ALIEN) : Math.floor(rng() * FACES), wait = patience(g, r, many);
+    g.customers.push({ face, id: r.id, n: many, left: wait, max: wait, car: !!car });
   }
   // Aliens leave alien goo: 3 from the UFO (the 12th kind of car) and 1 from an alien who walks in (face 18)
   const UFO = 11, ALIEN = 18, gooFrom = c => c.car ? (c.face % 12 === UFO ? 3 : 0) : c.face === ALIEN ? 1 : 0;
@@ -121,10 +126,23 @@
   function serve(g, i) {
     const c = g.customers[i]; if (!c || !canServe(g, c)) return null;
     const paid = Math.round(price(g, recipe(g, c.id)) * c.n * (c.car ? DRIVE.more : 1)), tip = c.left > c.max / 2 ? Math.ceil(paid * 0.12) : 0;
-    g.case[c.id] -= c.n; g.customers.splice(i, 1); g.money += paid + tip; g.sold += c.n;
+    g.case[c.id] -= c.n; g.customers.splice(i, 1); g.money += paid + tip; g.sold += c.n; if (c.car && c.face % 12 === UFO) g.ufos++;
     const goo = gooFrom(c); if (goo) { if (!g.tops.includes('goo')) g.tops.push('goo'); g.supplies.goo = (g.supplies.goo || 0) + goo; return { paid, tip, goo }; }
     return { paid, tip };
   }
+
+  // ---------- Trophies ----------
+  const worth = g => g.money + Object.keys(UPGRADES).reduce((s, k) => { for (let i = 0; i < g.up[k]; i++) s += Math.round(UPGRADES[k].cost * Math.pow(UPGRADES[k].grow, i)); return s; }, 0);   // money you spent on upgrades counts too
+  const T = (pic, name, about, test) => ({ pic, name, about, test });
+  const TROPHIES = {
+    sale: T('🍪', 'First Treat', 'Sell 1 treat', g => g.sold >= 1), sold100: T('🧁', 'Busy Bakery', 'Sell 100 treats', g => g.sold >= 100), sold1000: T('🎂', 'Treat Machine', 'Sell 1000 treats', g => g.sold >= 1000), sold10000: T('🌍', 'Feed the World', 'Sell 10000 treats', g => g.sold >= 10000),
+    day10: T('📅', 'Still Open', 'Get to day 10', g => g.day >= 10), day100: T('💯', 'Day 100', 'Get to day 100', g => g.day >= 100), day365: T('🎆', 'A Whole Year', 'Get to day 365', g => g.day >= 365),
+    rich: T('💵', 'Piggy Bank', 'Be worth $1000. Upgrades count too', g => worth(g) >= 1000), richer: T('💰', 'Super Rich', 'Be worth $100000. Upgrades count too', g => worth(g) >= 100000), richest: T('🤑', 'A Million!', 'Be worth $1000000. Upgrades count too', g => worth(g) >= 1000000),
+    book: T('📖', 'Recipe Book', 'Have 10 recipes', g => g.recipes.length >= 10), team: T('👩‍🍳', 'Big Team', 'Have 10 workers', g => g.workers.length >= 10), huge: T('🏭', 'Gigantic Team', 'Have 20 workers', g => g.workers.length >= 20), star: T('⭐', 'Gold Star', 'Pick an Employee of the Month', g => g.workers.some(w => w.star)),
+    pro: T('🎓', 'Master Baker', 'Get a worker to level 10', g => g.workers.some(w => w.level >= 10)), wake: T('⏰', 'Wake Up!', 'Wake up 10 sleepy workers', g => g.woken >= 10),
+    alien: T('👽', 'Hello, Alien', 'Get alien goo', g => g.tops.includes('goo')), ufo: T('🛸', 'First UFO', 'Sell to a UFO', g => g.ufos >= 1), ufos: T('🌌', 'Space Bakery', 'Sell to 50 UFOs', g => g.ufos >= 50),
+    wedding: T('💒', 'Just Married', 'Make up a wedding cake', g => g.recipes.some(r => r.base === 'wedding')), goo: T('🟢', 'Goo Goo Goo', 'Make up a wedding cake with 14 alien goo', g => g.recipes.some(r => r.base === 'wedding' && needs(r).goo === MAX_TOPS))
+  };
 
   // ---------- Time ----------
   // Returns what happened, for the screen to show.
@@ -141,6 +159,8 @@
     const each = Math.max(2, Math.floor(room(g) / Math.max(1, menu(g).length)));   // nobody fills the whole case with one thing
     g.workers.forEach((w, i) => {
       if (w.strike) return;
+      if (w.nap > 0) { w.nap = w.star ? 0 : Math.max(0, w.nap - dt); return; }
+      if (asleep(g) < maxAsleep(g) && rng() < sleepy(w) * dt) { w.nap = NAP; tell('nap', { w, i }); return; }
       if (w.making) {
         const r = recipe(g, w.making); w.t += dt * speed(w) / bakeTime(g, r);
         if (w.t < 1) return;
@@ -179,6 +199,8 @@
       const short = Object.keys(n).filter(k => (g.supplies[k] || 0) < n[k]), packs = short.reduce((s, k) => s + SUPPLIES[k].price * Math.ceil((n[k] - (g.supplies[k] || 0)) / 10), 0);
       if (g.money < packs) { short.forEach(k => { g.supplies[k] = n[k] * 3; }); tell('gift', {}); }
     }
+    const won = Object.keys(TROPHIES).filter(k => !g.trophies.includes(k) && TROPHIES[k].test(g));
+    if (won.length) { g.trophies.push(...won); tell('trophy', { won }); }
     return news;
   }
   // Pay a worker who stopped because there wasn't any money.
@@ -198,6 +220,7 @@
     },
     upgrade: (g, [k]) => own(UPGRADES, k) && upgrade(g, k), hire: g => hire(g), settle: (g, [i]) => count(i, g.workers.length) && settle(g, i),
     job: (g, [i, job]) => { if (!count(i, g.workers.length) || !(['rest', 'serve', 'shop'].includes(job) || recipe(g, job))) return false; setJob(g, i, job); return true; },
+    wake: (g, [i]) => count(i, g.workers.length) && wake(g, i),
     star: (g, [i]) => { if (!count(i, g.workers.length) || g.workers[i].star) return false; g.workers.forEach((w, k) => { w.star = k === i; }); return g.workers[i]; },
     menu: (g, [id, off]) => { const r = recipe(g, id); if (!r) return false; r.off = !!off; if (r.off) g.customers = g.customers.filter(c => c.id !== id); return true; },
     invent: (g, [r], who) => {
@@ -221,7 +244,7 @@
     } catch (e) { return null; }
   }
 
-  const api = { DAY, NAMES, DRIVE, walkers, cars, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
+  const api = { TROPHIES, worth, wake, asleep, patience, DAY, NAMES, DRIVE, walkers, cars, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
     maxWorkers, hireCost, speed, wage, wages, hire, fire, setJob, settle, act, toLevel, lineSize, gap, canServe, serve, step, load };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

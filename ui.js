@@ -30,6 +30,7 @@
     if (!ok) return;
     if (what === 'serve') toast(`Sold! +$${ok.paid}${ok.tip ? ` and a $${ok.tip} tip!` : ''}`);
     if (what === 'hire') toast(`${ok.name} works here now! Give them a job.`);
+    if (what === 'star') toast(`⭐ ${ok.name} is the Employee of the Month!`);
     if (what === 'drive' && G.drive === 'open') toast('Beep beep! Your drive-through is open!');
     if (what === 'invent' && G.recipes.length === 1) toast('Your first recipe! Customers are on their way.');
     share(true);
@@ -214,18 +215,19 @@
       }
     },
     workers: {
-      key: () => [G.workers.map(w => [w.name, w.face, w.level, w.job, w.strike, w.strike && G.money >= R.wage(w)]), G.recipes.map(r => [r.id, r.name]), G.money >= R.hireCost(G), R.maxWorkers(G), mode],
+      key: () => [G.workers.map(w => [w.name, w.face, w.level, w.job, w.star, w.strike, w.strike && G.money >= R.wage(w)]), G.recipes.map(r => [r.id, r.name]), G.money >= R.hireCost(G), R.maxWorkers(G), mode],
       build() {
         const grid = el('div', 'grid'), hire = el('div', 'card');
         hire.append(el('h3', '', `Workers: ${G.workers.length} of ${R.maxWorkers(G)}`), G.workers.length >= R.maxWorkers(G) ? el('div', '', 'Get a bigger kitchen in Upgrades to hire more.') : costBtn('Hire somebody', R.hireCost(G), () => go('hire'))); grid.append(hire);
         G.workers.forEach((w, i) => {
-          const c = el('div', 'card'), h = el('div', 'head'), t = el('div'), s = el('select'); t.append(el('h3', '', w.name), el('div', '', `Level ${w.level} · $${R.wage(w)} a day`)); h.append(el('span', 'face', WORKERS[w.face] || WORKERS[0]), t);
+          const c = el('div', 'card' + (w.star ? ' star' : '')), h = el('div', 'head'), t = el('div'), s = el('select'); t.append(el('h3', '', w.name), el('div', '', `Level ${w.level} · $${R.wage(w)} a day`)); h.append(el('span', 'face', WORKERS[w.face] || WORKERS[0]), t);
+          if (w.star) t.append(el('b', '', '⭐ Employee of the Month'));
           s.setAttribute('aria-label', w.name + "'s job");
           [['rest', 'Have a rest'], ['serve', 'Serve customers'], ['shop', 'Buy supplies'], ...G.recipes.map(r => [r.id, 'Make ' + title(r)])].forEach(([v, text]) => { const o = el('option', '', text); o.value = v; s.append(o); });
           s.value = w.job; s.onchange = () => { const v = s.value; s.blur(); go('job', i, /^\d+$/.test(v) ? +v : v); };
           c.append(h, s);
           if (w.strike) c.append(el('b', 'low', 'Not working! Pay me!'), costBtn('Pay', R.wage(w), () => go('settle', i))); else c.append(bar());
-          if (mode !== 'guest') { const row = el('div', 'row'); row.append(sure('Say goodbye', () => go('fire', i))); c.append(row); }
+          const row = el('div', 'row'); if (!w.star) row.append(btn('⭐ Give star', () => go('star', i), 'small')); if (mode !== 'guest') row.append(sure('Say goodbye', () => go('fire', i))); c.append(row);
           c.dataset.i = i; grid.append(c);
         });
         return [grid];

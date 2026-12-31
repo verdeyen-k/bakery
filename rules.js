@@ -83,7 +83,8 @@
   // job: 'rest', 'serve', 'shop' or the number of a recipe to keep making
   const maxWorkers = g => 2 + g.up.kitchen, hireCost = g => Math.round(30 * Math.pow(1.35, g.workers.length));
   const wage = w => 6 + 2 * w.level, wages = g => g.workers.reduce((s, w) => s + wage(w), 0);
-  const speed = w => 0.7 + 0.1 * w.level, oops = w => Math.max(0.02, 0.14 - 0.02 * w.level);
+  const STAR = 1.5;   // how much faster the Employee of the Month works
+  const speed = w => (0.7 + 0.1 * w.level) * (w.star ? STAR : 1), oops = w => Math.max(0.02, 0.14 - 0.02 * w.level);
   function hire(g, rng) {
     if (g.workers.length >= maxWorkers(g) || !pay(g, hireCost(g))) return null;
     const free = NAMES.filter(n => !g.workers.some(w => w.name === n)), pool = free.length ? free : NAMES;
@@ -185,6 +186,7 @@
     },
     upgrade: (g, [k]) => own(UPGRADES, k) && upgrade(g, k), hire: g => hire(g), settle: (g, [i]) => count(i, g.workers.length) && settle(g, i),
     job: (g, [i, job]) => { if (!count(i, g.workers.length) || !(['rest', 'serve', 'shop'].includes(job) || recipe(g, job))) return false; setJob(g, i, job); return true; },
+    star: (g, [i]) => { if (!count(i, g.workers.length) || g.workers[i].star) return false; g.workers.forEach((w, k) => { w.star = k === i; }); return g.workers[i]; },
     menu: (g, [id, off]) => { const r = recipe(g, id); if (!r) return false; r.off = !!off; if (r.off) g.customers = g.customers.filter(c => c.id !== id); return true; },
     invent: (g, [r], who) => {
       if (!r || !Object.keys(BASES).includes(r.base) || !(r.frosting == null || count(r.frosting, 10)) || !Array.isArray(r.tops || [])) return null;

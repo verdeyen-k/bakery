@@ -68,6 +68,7 @@
   #tabs button { padding:9px 2px; font-size:clamp(14px,3.8vw,18px); }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
   .card { background:#fff; border:3px solid var(--ink); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:7px; font-size:16px; }
+  .card.star { background:#fff3b8; border-color:#b8860b; }
   .card.off { opacity:.6; }
   .card h3 { margin:0; font-size:18px; line-height:1.1; overflow-wrap:break-word; }
   .card .head > div { min-width:0; }
@@ -132,6 +133,7 @@
         <li>Customers order your recipes. When one turns <b>green</b>, tap them to sell it!</li>
         <li>Baking uses up <b>supplies</b>, and supplies cost money. Buy more before you run out!</li>
         <li><b>Workers</b> remake a recipe again and again. They can also serve customers or go shopping. They get better with practice!</li>
+        <li>Give your best worker a ⭐ to make them <b>Employee of the Month</b>. They work much faster!</li>
         <li>Workers get <b>paid</b> at the end of every day. If you can't pay, they stop working.</li>
         <li>Unlock a <b>drive-through</b> in Upgrades if you want one. Cars buy more treats and pay more. You can close it any time.</li>
         <li>Upgrade your bakery and keep growing it forever. It saves by itself.</li>
@@ -172,7 +174,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script>
   // Is there a newer version than the one this browser remembered? Then get it. (Change VERSION, version.txt and every ?v= together.)
-  const VERSION = '5';
+  const VERSION = '6';
   function newest() {
     if (!location.protocol.startsWith('http')) return;
     fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : VERSION).then(t => {
@@ -182,9 +184,9 @@
   }
   newest();
 </script>
-<script src="rules.js?v=5"></script>
-<script src="art.js?v=5"></script>
-<script src="online.js?v=5"></script>
-<script src="ui.js?v=5"></script>
+<script src="rules.js?v=6"></script>
+<script src="art.js?v=6"></script>
+<script src="online.js?v=6"></script>
+<script src="ui.js?v=6"></script>
 </body>
 </html>

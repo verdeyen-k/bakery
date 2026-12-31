@@ -41,6 +41,11 @@ test('nobody has the same name until every name is used', () => {
   const g = R.create(), rng = seeded(6); g.money = 1e12; g.up.kitchen = R.NAMES.length; while (g.workers.length < R.NAMES.length) R.hire(g, rng) || assert.fail();
   assert.equal(new Set(g.workers.map(w => w.name)).size, R.NAMES.length); assert.equal(new Set(R.NAMES).size, R.NAMES.length); console.log('# names: ' + R.NAMES.length);
 });
+test('only one worker is the Employee of the Month, and they are faster', () => {
+  const g = R.create(), rng = seeded(3); g.money = 1000; R.hire(g, rng); R.hire(g, rng); const slow = R.speed(g.workers[0]);
+  assert.ok(R.act(g, 'star', [0])); assert.ok(R.speed(g.workers[0]) > slow * 1.4); assert.ok(!R.act(g, 'star', [0])); assert.ok(!R.act(g, 'star', [5]));
+  assert.ok(R.act(g, 'star', [1])); assert.deepEqual(R.load(JSON.stringify(g)).workers.map(w => w.star), [false, true]);
+});
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
   assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);

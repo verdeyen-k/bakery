@@ -10,6 +10,7 @@ Play it at **https://verdeyengames.com/bakery/**, or open `index.html` in a brow
 - **Customers** order your recipes. When one turns green, tap them to sell it. Be quick to get a tip!
 - **Supplies:** you start with some for free. Baking uses them up, and more cost money.
 - **Workers** remake a recipe again and again. They can also serve customers or buy supplies. New workers make silly mistakes, but they get better with practice.
+- **Employee of the Month:** give one worker a ⭐ and they work 50% faster. You can give it to somebody else any time.
 - **Pay day** is at the end of every day (60 seconds). If you can't pay a worker, they stop until you do.
 - **Upgrades:** a bigger sign, display case and kitchen, faster ovens, a longer line and a fancier shop. You can also unlock more toppings, and shiny, drippy glaze to use instead of frosting.
 - **Drive-through:** unlock it for $200 if you want it. Cars order 2 to 4 treats and pay 25% more. Workers who serve customers serve cars too. You can

@@ -22,6 +22,12 @@ test('customers only order your recipes, and pay when you serve them', () => {
 test('everybody has donuts and cakes, even in older bakeries', () => {
   const g = R.create(); const all = Object.keys(R.BASES); assert.deepEqual(g.bases, all); g.bases = ['cookie', 'cupcake']; assert.deepEqual(R.load(JSON.stringify(g)).bases, all);
 });
+test('glaze has to be unlocked, and is used instead of frosting', () => {
+  const g = R.create(), shiny = { base: 'donut', frosting: 2, glaze: true, tops: [] }; g.money = 100;
+  assert.ok(!R.act(g, 'invent', [shiny])); assert.ok(!R.act(g, 'buy', ['glaze', 1])); assert.ok(R.act(g, 'unlock', ['glaze'])); assert.equal(g.money, 50); assert.ok(R.act(g, 'buy', ['glaze', 1]));
+  const had = { ...g.supplies }, r = R.act(g, 'invent', [shiny]); assert.ok(r.glaze); assert.equal(g.supplies.glaze, had.glaze - 1); assert.equal(g.supplies.frosting, had.frosting);
+  assert.ok(!R.act(g, 'invent', [{ base: 'donut', frosting: 2, tops: [['glaze', 50, 20, 0, 0]] }]));
+});
 test('nobody comes when there is nothing on the menu', () => { const g = R.create(); for (let i = 0; i < 300; i++) R.step(g, 0.2, seeded(3)); assert.equal(g.customers.length, 0); });
 test('workers remake recipes, get paid each day, and stop when there is no money', () => {
   const g = R.create(), rng = seeded(9); g.money = 60; const r = R.invent(g, plain); const w = R.hire(g, rng);

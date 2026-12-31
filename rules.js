@@ -5,6 +5,7 @@
   // price is for a pack of 10. unlock is what it costs to start selling it (0: you have it from the start)
   const SUPPLIES = {
     dough: { name: 'Dough', price: 10, unlock: 0 }, frosting: { name: 'Frosting', price: 8, unlock: 0 }, sprinkles: { name: 'Sprinkles', price: 5, unlock: 0, top: true },
+    glaze: { name: 'Glaze', price: 9, unlock: 50, top: true, coat: true },   // goes on instead of frosting
     chips: { name: 'Chocolate chips', price: 7, unlock: 0, top: true }, cherry: { name: 'Cherries', price: 11, unlock: 25, top: true }, berry: { name: 'Strawberries', price: 13, unlock: 45, top: true },
     cream: { name: 'Whipped cream', price: 12, unlock: 60, top: true }, mallow: { name: 'Marshmallows', price: 9, unlock: 80, top: true }, star: { name: 'Candy stars', price: 16, unlock: 120, top: true },
     candle: { name: 'Candles', price: 14, unlock: 160, top: true }, gem: { name: 'Sugar gems', price: 30, unlock: 400, top: true }
@@ -26,10 +27,10 @@
   }
 
   // ---------- Recipes ----------
-  // A recipe is { id, name, base, frosting: colour or null, tops: [[kind, x, y, turn, sprinkle colour]], off }
+  // A recipe is { id, name, base, frosting: colour or null, glaze: true if the colour is glaze and not frosting, tops: [[kind, x, y, turn, sprinkle colour]], off }
   function needs(r) {
     const n = { dough: BASES[r.base].dough };
-    if (r.frosting != null) n.frosting = BASES[r.base].frosting;
+    if (r.frosting != null) n[r.glaze ? 'glaze' : 'frosting'] = BASES[r.base].frosting;
     r.tops.forEach(([k]) => { n[k] = (n[k] || 0) + 1; });
     return n;
   }
@@ -49,8 +50,8 @@
 
   // Make up a new recipe. You bake the first one yourself, so it needs the supplies.
   function invent(g, r) {
-    if (g.recipes.length >= MAX_RECIPES || !g.bases.includes(r.base) || r.tops.length > MAX_TOPS || r.tops.some(t => !g.tops.includes(t[0])) || !has(g, r)) return null;
-    const made = { id: g.nextId++, name: (r.name || '').trim().slice(0, 20), base: r.base, frosting: r.frosting, tops: r.tops, off: false };
+    if (g.recipes.length >= MAX_RECIPES || !g.bases.includes(r.base) || r.tops.length > MAX_TOPS || r.tops.some(t => !g.tops.includes(t[0]) || SUPPLIES[t[0]].coat) || (r.glaze && !g.tops.includes('glaze')) || !has(g, r)) return null;
+    const made = { id: g.nextId++, name: (r.name || '').trim().slice(0, 20), base: r.base, frosting: r.frosting, glaze: !!r.glaze, tops: r.tops, off: false };
     use(g, made); g.recipes.push(made); g.case[made.id] = 1;
     return made;
   }
@@ -179,7 +180,7 @@
     invent: (g, [r], who) => {
       if (!r || !Object.keys(BASES).includes(r.base) || !(r.frosting == null || count(r.frosting, 10)) || !Array.isArray(r.tops || [])) return null;
       const tops = r.tops || []; if (!tops.every(t => Array.isArray(t) && Object.keys(SUPPLIES).includes(t[0]) && count(t[1], 101) && count(t[2], 101) && count(t[3], 360) && count(t[4] || 0, 11))) return null;
-      return invent(g, { base: r.base, frosting: r.frosting == null ? null : r.frosting, tops: tops.map(t => [t[0], t[1], t[2], t[3], t[4] || 0]), name: who === 'me' ? String(r.name || '') : '' });
+      return invent(g, { base: r.base, frosting: r.frosting == null ? null : r.frosting, glaze: r.frosting != null && r.glaze === true, tops: tops.map(t => [t[0], t[1], t[2], t[3], t[4] || 0]), name: who === 'me' ? String(r.name || '') : '' });
     },
     forget: (g, [id], who) => { if (who !== 'me' || !recipe(g, id)) return false; forget(g, id); return true; }, fire: (g, [i], who) => { if (who !== 'me' || !count(i, g.workers.length)) return false; fire(g, i); return true; }
   };

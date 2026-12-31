@@ -17,7 +17,7 @@
   function title(r) {
     if (r.name) return r.name;
     const n = R.needs(r), most = Object.keys(n).filter(k => PLURAL[k]).sort((a, b) => n[b] - n[a])[0];
-    return [r.frosting == null ? (most ? '' : 'Plain') : Art.COLORS[r.frosting][0], most && PLURAL[most], R.BASES[r.base].name].filter(Boolean).join(' ');
+    return [r.frosting == null ? (most ? '' : 'Plain') : Art.COLORS[r.frosting][0], r.glaze && 'Glazed', most && PLURAL[most], R.BASES[r.base].name].filter(Boolean).join(' ');
   }
 
   // ---------- Doing things ----------
@@ -199,7 +199,7 @@
       build() {
         const grid = el('div', 'grid'), locked = ([k, s]) => s.top && !G.tops.includes(k), all = Object.entries(R.SUPPLIES);
         all.filter(e => !locked(e)).forEach(([k, s]) => { const n = G.supplies[k] || 0; grid.append(shopCard(Art.supplyPic(k), s.name, `You have ${n}`, n < 5, costBtn('10 for', s.price, () => go('buy', k, 1)), costBtn('50 for', s.price * 5, () => go('buy', k, 5)))); });
-        all.filter(locked).forEach(([k, s]) => grid.append(shopCard(Art.supplyPic(k), s.name, 'New topping!', false, costBtn('Unlock', s.unlock, () => go('unlock', k)))));
+        all.filter(locked).forEach(([k, s]) => grid.append(shopCard(Art.supplyPic(k), s.name, s.coat ? 'New shiny coating!' : 'New topping!', false, costBtn('Unlock', s.unlock, () => go('unlock', k)))));
         Object.entries(R.BASES).forEach(([k, s]) => { if (!G.bases.includes(k)) grid.append(shopCard(Art.treatPic({ base: k, frosting: null, tops: [] }), s.name + 's', 'New kind of treat!', false, costBtn('Unlock', s.unlock, () => go('unlock', k)))); });
         return [grid];
       }
@@ -231,15 +231,16 @@
 
   // ---------- Making up a recipe ----------
   let M = null, hand = 'sprinkles', sprinkle = 0;   // sprinkle: 0 is rainbow, then the same colours as frosting
-  function openMaker() { M = { base: G.bases[0], frosting: 0, tops: [] }; if (!G.tops.includes(hand)) hand = G.tops[0]; $('mtext').value = ''; $('mname').hidden = mode === 'guest'; $('makerbox').hidden = false; drawMaker(); }
+  function openMaker() { M = { base: G.bases[0], frosting: 0, glaze: false, tops: [] }; if (!G.tops.includes(hand)) hand = G.tops[0]; $('mtext').value = ''; $('mname').hidden = mode === 'guest'; $('makerbox').hidden = false; drawMaker(); }
   const spare = k => (G.supplies[k] || 0) - (R.needs(M)[k] || 0);
   const tidy = () => { M.tops = M.tops.filter(t => Art.fits(M, t[1], t[2])); drawMaker(); };
   function swatch(name, color, on, fn) { const b = btn('', fn, 'sw' + (on ? ' on' : '')); b.style.background = color; b.title = name; b.setAttribute('aria-label', name); return b; }
   function drawMaker() {
     const c = $('plate').getContext('2d'); c.setTransform(6.4, 0, 0, 6.4, 0, 0); c.clearRect(0, 0, 100, 100); Art.treat(c, M);
     $('mbase').replaceChildren(el('b', '', 'Treat'), ...G.bases.map(k => btn(R.BASES[k].name, () => { M.base = k; tidy(); }, M.base === k ? 'on' : '')));
-    $('mfrost').replaceChildren(el('b', '', 'Frosting colour'), ...Art.COLORS.map(([name, color], i) => swatch(name, color, M.frosting === i, () => { M.frosting = i; drawMaker(); })), btn('None', () => { M.frosting = null; tidy(); }, M.frosting == null ? 'on small' : 'small'));
-    $('mtops').replaceChildren(el('b', '', `Toppings: tap your treat! (${M.tops.length} of ${R.MAX_TOPS})`), ...G.tops.map(k => { const b = btn('', () => { hand = k; drawMaker(); }, 'top' + (hand === k ? ' on' : '')); b.append(k === 'sprinkles' ? Art.sprinklePic(sprinkle) : Art.supplyPic(k), String(Math.max(0, spare(k)))); b.title = R.SUPPLIES[k].name; b.setAttribute('aria-label', `${R.SUPPLIES[k].name}, ${spare(k)} left`); return b; }));
+    const shiny = G.tops.includes('glaze'), coat = (text, on, fn) => btn(text, fn, on ? 'on small' : 'small'), glaze = coat(shiny ? 'Glaze' : `Glaze 🔒 unlock it in Supplies for $${R.SUPPLIES.glaze.unlock}`, M.frosting != null && M.glaze, () => { M.glaze = true; M.frosting = M.frosting || 0; tidy(); }); glaze.disabled = !shiny;
+    $('mfrost').replaceChildren(el('b', '', 'Frosting or glaze'), coat('Frosting', M.frosting != null && !M.glaze, () => { M.glaze = false; M.frosting = M.frosting || 0; tidy(); }), glaze, coat('None', M.frosting == null, () => { M.frosting = null; M.glaze = false; tidy(); }), el('b', '', 'Colour'), ...Art.COLORS.map(([name, color], i) => swatch(name, color, M.frosting === i, () => { M.frosting = i; drawMaker(); })));
+    $('mtops').replaceChildren(el('b', '', `Toppings: tap your treat! (${M.tops.length} of ${R.MAX_TOPS})`), ...G.tops.filter(k => !R.SUPPLIES[k].coat).map(k => { const b = btn('', () => { hand = k; drawMaker(); }, 'top' + (hand === k ? ' on' : '')); b.append(k === 'sprinkles' ? Art.sprinklePic(sprinkle) : Art.supplyPic(k), String(Math.max(0, spare(k)))); b.title = R.SUPPLIES[k].name; b.setAttribute('aria-label', `${R.SUPPLIES[k].name}, ${spare(k)} left`); return b; }));
     $('msprink').hidden = hand !== 'sprinkles';
     $('msprink').replaceChildren(el('b', '', 'Sprinkle colour'), swatch('Rainbow', 'conic-gradient(#ff5b8d,#ffd23f,#7ed957,#4fc3f7,#b07bf5,#ff5b8d)', sprinkle === 0, () => { sprinkle = 0; drawMaker(); }), ...Art.COLORS.map(([name, color], i) => swatch(name, color, sprinkle === i + 1, () => { sprinkle = i + 1; drawMaker(); })));
     const no = R.missing(G, M); $('mprice').replaceChildren(needList(M), el('div', no.length ? 'low' : '', no.length ? `You need more ${no.map(k => R.SUPPLIES[k].name.toLowerCase()).join(' and ')}!` : `Sells for $${R.price(G, M)}`));

@@ -93,7 +93,8 @@
   .top img { width:36px; height:36px; }
   @media (max-width:640px) {
     #maker { grid-template-columns:1fr; }
-    #plate { max-width:280px; margin:0 auto; }
+    #maker > div:first-child { position:sticky; top:-10px; z-index:2; background:var(--panel); padding:6px 0; border-bottom:3px dashed var(--ink); }   /* keep the treat in sight while picking colours */
+    #plate { max-width:210px; margin:0 auto; }
     .cust { width:92px; }
     .grid { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); }
     .card { padding:8px; }
@@ -122,7 +123,7 @@
     <details>
       <summary><b>How to play</b></summary>
       <ul>
-        <li>Make a <b>recipe</b>: pick a treat, frosting and toppings, and put them where you want. Frosting and sprinkles come in lots of colours!</li>
+        <li>Make a <b>recipe</b>: pick a treat, frosting and toppings, and put them where you want. Frosting and sprinkles come in lots of colours, and you can unlock shiny glaze!</li>
         <li>Customers order your recipes. When one turns <b>green</b>, tap them to sell it!</li>
         <li>Baking uses up <b>supplies</b>, and supplies cost money. Buy more before you run out!</li>
         <li><b>Workers</b> remake a recipe again and again. They can also serve customers or go shopping. They get better with practice!</li>

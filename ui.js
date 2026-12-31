@@ -42,7 +42,7 @@
     else if (n.type === 'oops') toast(`Oops! ${n.w.name} ${n.text}.`);
     else if (n.type === 'nap') toast(n.w.job === 'wake' ? `💤 Uh oh! ${n.w.name} is supposed to wake everybody up, but fell asleep!` : `💤 ${n.w.name} fell asleep! Go to Workers to wake them up.`);
     else if (n.type === 'woke') toast(`⏰ ${n.w.name} woke up ${n.other.name}!`);
-    else if (n.type === 'trophy') toast(n.won.length === 1 ? `🏆 New trophy: ${R.TROPHIES[n.won[0]].name}!` : `🏆 You got ${n.won.length} trophies! Tap the cup to see them.`);
+    else if (n.type === 'trophy') toast(n.won.includes('xmas') ? '🎄🎶 FIIIVE GOLDEN LEEEAVES! New trophy: Merry Christmas!' : n.won.length === 1 ? `🏆 New trophy: ${R.TROPHIES[n.won[0]].name}!` : `🏆 You got ${n.won.length} trophies! Tap the cup to see them.`);
     else if (n.type === 'level') toast(`${n.w.name} got better! Level ${n.w.level}!`);
     else if (n.type === 'payday') toast(`Pay day! You paid your workers $${n.paid}.`);
     else if (n.type === 'strike') toast(`You couldn't pay ${n.w.name}, so they stopped working!`);

@@ -142,7 +142,7 @@
     pro: T('🎓', 'Master Baker', 'Get a worker to level 10', g => g.workers.some(w => w.level >= 10)), wake: T('⏰', 'Wake Up!', 'Wake up 10 sleepy workers', g => g.woken >= 10),
     alien: T('👽', 'Hello, Alien', 'Get alien goo', g => g.tops.includes('goo')), ufo: T('🛸', 'First UFO', 'Sell to a UFO', g => g.ufos >= 1), ufos: T('🌌', 'Space Bakery', 'Sell to 50 UFOs', g => g.ufos >= 50),
     wedding: T('💒', 'Just Married', 'Make up a wedding cake', g => g.recipes.some(r => r.base === 'wedding')), goo: T('🟢', 'Goo Goo Goo', 'Make up a wedding cake with 14 alien goo', g => g.recipes.some(r => r.base === 'wedding' && needs(r).goo === MAX_TOPS)),
-    xmas: T('🎄', 'Merry Christmas', 'Sell 5 gold leaves on your treats', g => g.leaves >= 5)
+    xmas: T('🎄', 'Merry Christmas', 'Five golden leaves! Sell 5 gold leaves on your treats', g => g.leaves >= 5)
   };
 
   // ---------- Time ----------

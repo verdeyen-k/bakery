@@ -19,6 +19,9 @@ test('customers only order your recipes, and pay when you serve them', () => {
   assert.equal(g.customers[0].id, r.id); const before = g.money, s = R.serve(g, 0);
   assert.equal(g.money, before + s.paid + s.tip); assert.equal(R.serve(g, 0), null);
 });
+test('everybody has donuts, even in older bakeries', () => {
+  const g = R.create(); assert.ok(g.bases.includes('donut')); g.bases = ['cookie', 'cupcake']; assert.ok(R.load(JSON.stringify(g)).bases.includes('donut'));
+});
 test('nobody comes when there is nothing on the menu', () => { const g = R.create(); for (let i = 0; i < 300; i++) R.step(g, 0.2, seeded(3)); assert.equal(g.customers.length, 0); });
 test('workers remake recipes, get paid each day, and stop when there is no money', () => {
   const g = R.create(), rng = seeded(9); g.money = 60; const r = R.invent(g, plain); const w = R.hire(g, rng);

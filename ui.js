@@ -237,7 +237,7 @@
   function swatch(name, color, on, fn) { const b = btn('', fn, 'sw' + (on ? ' on' : '')); b.style.background = color; b.title = name; b.setAttribute('aria-label', name); return b; }
   function drawMaker() {
     const c = $('plate').getContext('2d'); c.setTransform(6.4, 0, 0, 6.4, 0, 0); c.clearRect(0, 0, 100, 100); Art.treat(c, M);
-    $('mbase').replaceChildren(el('b', '', 'Treat'), ...G.bases.map(k => btn(R.BASES[k].name, () => { M.base = k; tidy(); }, M.base === k ? 'on' : '')));
+    $('mbase').replaceChildren(el('b', '', 'Treat'), ...G.bases.map(k => btn(R.BASES[k].name, () => { M.base = k; tidy(); }, M.base === k ? 'on' : '')), ...(Object.keys(R.BASES).length > G.bases.length ? [el('span', '', 'Unlock cakes in Supplies!')] : []));
     $('mfrost').replaceChildren(el('b', '', 'Frosting colour'), ...Art.COLORS.map(([name, color], i) => swatch(name, color, M.frosting === i, () => { M.frosting = i; drawMaker(); })), btn('None', () => { M.frosting = null; tidy(); }, M.frosting == null ? 'on small' : 'small'));
     $('mtops').replaceChildren(el('b', '', `Toppings: tap your treat! (${M.tops.length} of ${R.MAX_TOPS})`), ...G.tops.map(k => { const b = btn('', () => { hand = k; drawMaker(); }, 'top' + (hand === k ? ' on' : '')); b.append(k === 'sprinkles' ? Art.sprinklePic(sprinkle) : Art.supplyPic(k), String(Math.max(0, spare(k)))); b.title = R.SUPPLIES[k].name; b.setAttribute('aria-label', `${R.SUPPLIES[k].name}, ${spare(k)} left`); return b; }));
     $('msprink').hidden = hand !== 'sprinkles';

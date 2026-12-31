@@ -11,7 +11,7 @@ Play it at **https://verdeyengames.com/bakery/**, or open `index.html` in a brow
 - **Supplies:** you start with some for free. Baking uses them up, and more cost money.
 - **Workers** remake a recipe again and again. They can also serve customers or buy supplies. New workers make silly mistakes, but they get better with practice.
 - **Pay day** is at the end of every day (60 seconds). If you can't pay a worker, they stop until you do.
-- **Upgrades:** a bigger sign, display case and kitchen, faster ovens, a longer line and a fancier shop. You can also unlock donuts, cakes and more toppings.
+- **Upgrades:** a bigger sign, display case and kitchen, faster ovens, a longer line and a fancier shop. You can also unlock cakes and more toppings.
 - It saves by itself. If you run out of everything, Grandma brings you some supplies.
 
 ## With friends

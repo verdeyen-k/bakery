@@ -9,7 +9,7 @@
     cream: { name: 'Whipped cream', price: 12, unlock: 60, top: true }, mallow: { name: 'Marshmallows', price: 9, unlock: 80, top: true }, star: { name: 'Candy stars', price: 16, unlock: 120, top: true },
     candle: { name: 'Candles', price: 14, unlock: 160, top: true }, gem: { name: 'Sugar gems', price: 30, unlock: 400, top: true }
   };
-  const BASES = { cookie: { name: 'Cookie', dough: 1, frosting: 1, unlock: 0 }, cupcake: { name: 'Cupcake', dough: 1, frosting: 1, unlock: 0 }, donut: { name: 'Donut', dough: 1, frosting: 1, unlock: 50 }, cake: { name: 'Cake', dough: 4, frosting: 3, unlock: 150 } };
+  const BASES = { cookie: { name: 'Cookie', dough: 1, frosting: 1, unlock: 0 }, cupcake: { name: 'Cupcake', dough: 1, frosting: 1, unlock: 0 }, donut: { name: 'Donut', dough: 1, frosting: 1, unlock: 0 }, cake: { name: 'Cake', dough: 4, frosting: 3, unlock: 150 } };
   const UPGRADES = {
     sign: { name: 'Bigger sign', about: 'More customers come', cost: 40, grow: 1.6 }, case: { name: 'Bigger display case', about: 'Holds 6 more treats', cost: 30, grow: 1.45 },
     oven: { name: 'Faster ovens', about: 'Everybody bakes faster', cost: 45, grow: 1.65 }, kitchen: { name: 'Bigger kitchen', about: 'Room for 1 more worker', cost: 80, grow: 1.6 },
@@ -21,7 +21,7 @@
   const FACES = 24;
 
   function create() {
-    return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake'], tops: ['sprinkles', 'chips'],
+    return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut'], tops: ['sprinkles', 'chips'],
       recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0 }, sad: 0 };
   }
 
@@ -192,6 +192,7 @@
       if (!g || g.v !== 1 || !Number.isFinite(g.money) || !Array.isArray(g.recipes)) return null;
       const all = Object.assign(fresh, g, { up: Object.assign(fresh.up, g.up) });
       all.ovens = { me: (g.ovens && g.ovens.me) || { queue: [], bake: null } };   // friends aren't saved
+      fresh.bases.concat(Object.keys(BASES).filter(k => !BASES[k].unlock)).forEach(k => { if (!all.bases.includes(k)) all.bases.push(k); });   // older bakeries get new free treats too
       all.recipes.forEach(needs); return all;
     } catch (e) { return null; }
   }

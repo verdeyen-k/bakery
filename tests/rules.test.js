@@ -7,7 +7,7 @@ const plain = { name: 'Plain', base: 'cookie', frosting: null, tops: [] };
 test('inventing a recipe uses supplies and puts the first one in the case', () => {
   const g = R.create(), had = { ...g.supplies }, r = R.invent(g, simple);
   assert.equal(g.supplies.dough, had.dough - 1); assert.equal(g.supplies.frosting, had.frosting - 1); assert.equal(g.supplies.sprinkles, had.sprinkles - 2); assert.equal(g.case[r.id], 1);
-  assert.equal(R.invent(g, { ...plain, base: 'cake' }), null); assert.equal(R.invent(g, { ...plain, tops: [['gem', 0, 0, 0]] }), null);
+  assert.equal(R.invent(g, { ...plain, base: 'pie' }), null); assert.equal(R.invent(g, { ...plain, tops: [['gem', 0, 0, 0]] }), null);
 });
 test('every recipe sells for more than its supplies cost', () => {
   const g = R.create();
@@ -19,8 +19,8 @@ test('customers only order your recipes, and pay when you serve them', () => {
   assert.equal(g.customers[0].id, r.id); const before = g.money, s = R.serve(g, 0);
   assert.equal(g.money, before + s.paid + s.tip); assert.equal(R.serve(g, 0), null);
 });
-test('everybody has donuts, even in older bakeries', () => {
-  const g = R.create(); assert.ok(g.bases.includes('donut')); g.bases = ['cookie', 'cupcake']; assert.ok(R.load(JSON.stringify(g)).bases.includes('donut'));
+test('everybody has donuts and cakes, even in older bakeries', () => {
+  const g = R.create(); const all = Object.keys(R.BASES); assert.deepEqual(g.bases, all); g.bases = ['cookie', 'cupcake']; assert.deepEqual(R.load(JSON.stringify(g)).bases, all);
 });
 test('nobody comes when there is nothing on the menu', () => { const g = R.create(); for (let i = 0; i < 300; i++) R.step(g, 0.2, seeded(3)); assert.equal(g.customers.length, 0); });
 test('workers remake recipes, get paid each day, and stop when there is no money', () => {

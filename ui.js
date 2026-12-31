@@ -57,6 +57,7 @@
     if (mode === 'host' || mode === 'guest') Online.leave();
     mode = ''; G = null; players = {};
     $('menu').hidden = false; $('game').hidden = true; $('makerbox').hidden = true; $('neterror').textContent = typeof error === 'string' ? error : '';
+    newest();   // back at the menu is a good time to get a new version
     const g = load(); $('open').textContent = g ? `Open my bakery (day ${g.day}, $${g.money})` : 'Start my bakery!';
     $('reset').hidden = !g; $('reset').textContent = 'Start over with a new bakery';
   }

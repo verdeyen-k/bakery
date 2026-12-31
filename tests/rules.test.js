@@ -28,6 +28,10 @@ test('glaze has to be unlocked, and is used instead of frosting', () => {
   const had = { ...g.supplies }, r = R.act(g, 'invent', [shiny]); assert.ok(r.glaze); assert.equal(g.supplies.glaze, had.glaze - 1); assert.equal(g.supplies.frosting, had.frosting);
   assert.ok(!R.act(g, 'invent', [{ base: 'donut', frosting: 2, tops: [['glaze', 50, 20, 0, 0]] }]));
 });
+test('the version number is the same everywhere', () => {
+  const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
+  assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);
+});
 test('nobody comes when there is nothing on the menu', () => { const g = R.create(); for (let i = 0; i < 300; i++) R.step(g, 0.2, seeded(3)); assert.equal(g.customers.length, 0); });
 test('workers remake recipes, get paid each day, and stop when there is no money', () => {
   const g = R.create(), rng = seeded(9); g.money = 60; const r = R.invent(g, plain); const w = R.hire(g, rng);

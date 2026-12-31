@@ -22,3 +22,4 @@ the money. More friends means more customers! It's saved on the device of whoeve
 ## The files
 
 `rules.js` is how it all works, `art.js` draws the treats, `ui.js` is the screen and `online.js` is for friends. Run `npm test` to check the rules.
+When the game changes, make the number bigger in `version.txt` and `index.html`, so everybody's browser gets the new version.

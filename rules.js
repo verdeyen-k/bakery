@@ -18,7 +18,8 @@
   };
   const DRIVE = { cost: 200, more: 1.25 };   // the drive-through: what it costs, and how much more cars pay
   const MAX_TOPS = 14, MAX_RECIPES = 30, QUEUE = 5;
-  const NAMES = ['Biscuit', 'Waffles', 'Pickle', 'Noodle', 'Crumbs', 'Butters', 'Muffin', 'Pretzel', 'Sprout', 'Bagel', 'Pudding', 'Tofu', 'Nacho', 'Mochi', 'Peanut', 'Dumpling', 'Churro', 'Turnip', 'Gravy', 'Beans'];
+  const NAMES = ['Biscuit', 'Waffles', 'Pickle', 'Noodle', 'Crumbs', 'Butters', 'Muffin', 'Pretzel', 'Sprout', 'Bagel', 'Pudding', 'Tofu', 'Nacho', 'Mochi', 'Peanut', 'Dumpling', 'Churro', 'Turnip', 'Gravy', 'Beans',
+    'Pancake', 'Meatball', 'Cupcake', 'Jellybean', 'Ravioli', 'Toast', 'Burrito', 'Popcorn', 'Spaghetti', 'Crouton', 'Taco', 'Potato', 'Cheddar', 'Ketchup', 'Mustard', 'Olive', 'Pepper', 'Ginger', 'Radish', 'Marshmallow', 'Fudge', 'Brownie', 'Truffle', 'Coconut', 'Kiwi', 'Mango', 'Wonton', 'Tater', 'Nugget', 'Sausage', 'Omelette', 'Sir Crumpet', 'Captain Crunchy', 'Granny Smith', 'Doctor Donut', 'Big Cheese', 'Professor Pie', 'Lady Marmalade', 'Soggy Cereal', 'Extra Sauce'];
   const OOPS = ['put the frosting on the bottom', 'baked an oven mitt', 'sneezed on it', 'dropped it, and a pigeon ate it', 'used salt instead of sugar', 'ate it', 'fell asleep on it', 'sat on it', 'put it in the washing machine', 'tried to juggle it'];
   const FACES = 24;
 
@@ -206,7 +207,7 @@
     } catch (e) { return null; }
   }
 
-  const api = { DAY, DRIVE, walkers, cars, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
+  const api = { DAY, NAMES, DRIVE, walkers, cars, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
     maxWorkers, hireCost, speed, wage, wages, hire, fire, setJob, settle, act, toLevel, lineSize, gap, canServe, serve, step, load };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

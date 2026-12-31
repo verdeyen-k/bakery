@@ -37,6 +37,10 @@ test('the drive-through is only there if you unlock it, and you can close it', (
   const c = R.cars(old)[0]; assert.ok(c.n >= 2); old.case[c.id] = 6; const s = R.act(old, 'serve', [c.face, c.id, c.left]); assert.equal(s.paid, Math.round(R.price(old, old.recipes[0]) * c.n * R.DRIVE.more));
   assert.ok(R.act(old, 'drive', ['closed'])); run(); assert.equal(R.cars(old).length, 0); assert.ok(R.act(old, 'drive', ['open'])); assert.equal(R.load(JSON.stringify(old)).drive, 'open');
 });
+test('nobody has the same name until every name is used', () => {
+  const g = R.create(), rng = seeded(6); g.money = 1e12; g.up.kitchen = R.NAMES.length; while (g.workers.length < R.NAMES.length) R.hire(g, rng) || assert.fail();
+  assert.equal(new Set(g.workers.map(w => w.name)).size, R.NAMES.length); assert.equal(new Set(R.NAMES).size, R.NAMES.length); console.log('# names: ' + R.NAMES.length);
+});
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
   assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);

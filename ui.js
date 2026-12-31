@@ -40,7 +40,8 @@
   function tell(n) {
     if (n.type === 'sale') { if (n.goo) toast(`🛸 The aliens left you ${n.goo} alien goo!`); }
     else if (n.type === 'oops') toast(`Oops! ${n.w.name} ${n.text}.`);
-    else if (n.type === 'nap') toast(`💤 ${n.w.name} fell asleep! Go to Workers to wake them up.`);
+    else if (n.type === 'nap') toast(n.w.job === 'wake' ? `💤 Uh oh! ${n.w.name} is supposed to wake everybody up, but fell asleep!` : `💤 ${n.w.name} fell asleep! Go to Workers to wake them up.`);
+    else if (n.type === 'woke') toast(`⏰ ${n.w.name} woke up ${n.other.name}!`);
     else if (n.type === 'trophy') toast(n.won.length === 1 ? `🏆 New trophy: ${R.TROPHIES[n.won[0]].name}!` : `🏆 You got ${n.won.length} trophies! Tap the cup to see them.`);
     else if (n.type === 'level') toast(`${n.w.name} got better! Level ${n.w.level}!`);
     else if (n.type === 'payday') toast(`Pay day! You paid your workers $${n.paid}.`);
@@ -228,7 +229,7 @@
           const c = el('div', 'card' + (w.star ? ' star' : '')), h = el('div', 'head'), t = el('div'), s = el('select'); t.append(el('h3', '', w.name), el('div', '', `Level ${w.level} · $${R.wage(w)} a day`)); h.append(el('span', 'face', WORKERS[w.face] || WORKERS[0]), t); if (w.nap > 0) c.classList.add('nap');
           if (w.star) t.append(el('b', '', '⭐ Employee of the Month'));
           s.setAttribute('aria-label', w.name + "'s job");
-          [['rest', 'Have a rest'], ['serve', 'Serve customers'], ['shop', 'Buy supplies'], ...G.recipes.map(r => [r.id, 'Make ' + title(r)])].forEach(([v, text]) => { const o = el('option', '', text); o.value = v; s.append(o); });
+          [['rest', 'Have a rest'], ['serve', 'Serve customers'], ['shop', 'Buy supplies'], ['wake', 'Wake up workers'], ...G.recipes.map(r => [r.id, 'Make ' + title(r)])].forEach(([v, text]) => { const o = el('option', '', text); o.value = v; s.append(o); });
           s.value = w.job; s.onchange = () => { const v = s.value; s.blur(); go('job', i, /^\d+$/.test(v) ? +v : v); };
           c.append(h, s);
           if (w.strike) c.append(el('b', 'low', 'Not working! Pay me!'), costBtn('Pay', R.wage(w), () => go('settle', i))); else if (w.nap > 0) c.append(btn('💤 Wake up!', () => go('wake', i))); else c.append(bar());

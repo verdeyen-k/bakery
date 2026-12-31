@@ -84,12 +84,12 @@
   function upgrade(g, k) { if (!pay(g, upCost(g, k))) return false; g.up[k]++; return true; }
 
   // ---------- Workers ----------
-  // job: 'rest', 'serve', 'shop' or the number of a recipe to keep making
+  // job: 'rest', 'serve', 'shop', 'wake' (wakes up the others) or the number of a recipe to keep making
   const maxWorkers = g => 2 + g.up.kitchen, hireCost = g => Math.round(30 * Math.pow(1.35, g.workers.length));
   const wage = w => 6 + 2 * w.level, wages = g => g.workers.reduce((s, w) => s + wage(w), 0);
   const STAR = 1.5;   // how much faster the Employee of the Month works
   const speed = w => (0.7 + 0.1 * w.level) * (w.star ? STAR : 1), oops = w => Math.max(0.02, 0.14 - 0.02 * w.level);
-  // Workers fall asleep sometimes. Tap them to wake them up, or they wake up by themselves. Dumpling is the sleepiest, and the Employee of the Month never sleeps.
+  // Workers fall asleep sometimes. Tap them to wake them up, or they wake up by themselves. Dumpling is the sleepiest, and the Employee of the Month never sleeps. Even the worker who wakes up the others falls asleep sometimes!
   const NAP = 25, sleepy = w => w.star || w.job === 'rest' ? 0 : (w.name === 'Dumpling' ? 4 : 1) / 500;   // the chance each second
   const asleep = g => g.workers.filter(w => w.nap > 0).length, maxAsleep = g => 1 + Math.floor(g.workers.length / 8);
   function wake(g, i) { const w = g.workers[i]; if (!(w.nap > 0)) return false; w.nap = 0; g.woken++; return w; }
@@ -167,11 +167,12 @@
         w.making = null; w.t = 0;
         if (rng() < oops(w)) tell('oops', { w, i, text: OOPS[Math.floor(rng() * OOPS.length)], r }); else g.case[r.id] = (g.case[r.id] || 0) + 1;
         if (practice(w)) tell('level', { w, i });
-      } else if (w.job === 'serve' || w.job === 'shop') {
+      } else if (['serve', 'shop', 'wake'].includes(w.job)) {
         w.t += dt * speed(w) / (w.job === 'serve' ? 2.2 : 2);
         if (w.t < 1) return;
         w.t = 1;
         if (w.job === 'serve') { const k = g.customers.findIndex(c => canServe(g, c)); if (k < 0) return; const s = serve(g, k); tell('sale', s); }
+        else if (w.job === 'wake') { const k = g.workers.findIndex(o => o.nap > 0 && !o.strike); if (k < 0) return; tell('woke', { w, other: wake(g, k) }); }
         else {
           const want = {}; menu(g).forEach(r => Object.entries(needs(r)).forEach(([k, n]) => { want[k] = Math.max(want[k] || 0, n); }));
           const k = Object.keys(want).filter(k => !SUPPLIES[k].alien && (g.supplies[k] || 0) < want[k] * 3 + 6).sort((a, b) => (g.supplies[a] || 0) / want[a] - (g.supplies[b] || 0) / want[b])[0];
@@ -219,7 +220,7 @@
       if (g.drive === 'none' || !['open', 'closed'].includes(to)) return false; g.drive = to; return true;   // cars that are already here can still be served
     },
     upgrade: (g, [k]) => own(UPGRADES, k) && upgrade(g, k), hire: g => hire(g), settle: (g, [i]) => count(i, g.workers.length) && settle(g, i),
-    job: (g, [i, job]) => { if (!count(i, g.workers.length) || !(['rest', 'serve', 'shop'].includes(job) || recipe(g, job))) return false; setJob(g, i, job); return true; },
+    job: (g, [i, job]) => { if (!count(i, g.workers.length) || !(['rest', 'serve', 'shop', 'wake'].includes(job) || recipe(g, job))) return false; setJob(g, i, job); return true; },
     wake: (g, [i]) => count(i, g.workers.length) && wake(g, i),
     star: (g, [i]) => { if (!count(i, g.workers.length) || g.workers[i].star) return false; g.workers.forEach((w, k) => { w.star = k === i; }); return g.workers[i]; },
     menu: (g, [id, off]) => { const r = recipe(g, id); if (!r) return false; r.off = !!off; if (r.off) g.customers = g.customers.filter(c => c.id !== id); return true; },

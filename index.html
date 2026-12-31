@@ -136,7 +136,7 @@
         <li>Give your best worker a ⭐ to make them <b>Employee of the Month</b>. They work much faster!</li>
         <li>Workers get <b>paid</b> at the end of every day. If you can't pay, they stop working.</li>
         <li>Unlock a <b>drive-through</b> in Upgrades if you want one. Cars buy more treats and pay more. You can close it any time. </li>
-        <li>Sell to <b>aliens</b> to get <b>alien goo</b>! You can't buy it. An alien in line leaves 1, and a UFO at the drive-through leaves 3.</li>
+        <li>Sell to <b>aliens</b> to get <b>alien goo</b>! You can't buy it. An alien in line leaves 1, and a UFO at the drive-through leaves 3. Get the <b>Alien Attractor</b> in Upgrades to see more of them.</li>
         <li>Upgrade your bakery and keep growing it forever. It saves by itself.</li>
         <li><b>With friends:</b> everybody has their own oven and shares the same bakery and money. The bakery belongs to whoever opened it.</li>
       </ul>
@@ -175,7 +175,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script>
   // Is there a newer version than the one this browser remembered? Then get it. (Change VERSION, version.txt and every ?v= together.)
-  const VERSION = '7';
+  const VERSION = '8';
   function newest() {
     if (!location.protocol.startsWith('http')) return;
     fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : VERSION).then(t => {
@@ -185,9 +185,9 @@
   }
   newest();
 </script>
-<script src="rules.js?v=7"></script>
-<script src="art.js?v=7"></script>
-<script src="online.js?v=7"></script>
-<script src="ui.js?v=7"></script>
+<script src="rules.js?v=8"></script>
+<script src="art.js?v=8"></script>
+<script src="online.js?v=8"></script>
+<script src="ui.js?v=8"></script>
 </body>
 </html>

@@ -15,7 +15,8 @@
   const UPGRADES = {
     sign: { name: 'Bigger sign', about: 'More customers come', cost: 40, grow: 1.6 }, case: { name: 'Bigger display case', about: 'Holds 6 more treats', cost: 30, grow: 1.45 },
     oven: { name: 'Faster ovens', about: 'Everybody bakes faster', cost: 45, grow: 1.65 }, kitchen: { name: 'Bigger kitchen', about: 'Room for 1 more worker', cost: 80, grow: 1.6 },
-    line: { name: 'Longer line', about: '1 more customer can wait', cost: 35, grow: 1.6 }, fancy: { name: 'Fancier shop', about: 'Everything sells for more', cost: 70, grow: 1.75 }
+    line: { name: 'Longer line', about: '1 more customer can wait', cost: 35, grow: 1.6 }, fancy: { name: 'Fancier shop', about: 'Everything sells for more', cost: 70, grow: 1.75 },
+    alien: { name: 'Alien Attractor', about: 'More aliens and UFOs come', cost: 250, grow: 1.5 }
   };
   const DRIVE = { cost: 200, more: 1.25 };   // the drive-through: what it costs, and how much more cars pay
   const MAX_TOPS = 14, MAX_RECIPES = 30, QUEUE = 5;
@@ -26,7 +27,7 @@
 
   function create() {
     return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut', 'cake', 'roll'], tops: ['sprinkles', 'chips'],
-      recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0 }, sad: 0,
+      recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0, alien: 0 }, sad: 0,
       drive: 'none', nextCar: 5 };   // drive: 'none' (not unlocked), 'open' or 'closed'
   }
 
@@ -106,11 +107,12 @@
   const walkers = g => g.customers.filter(c => !c.car), cars = g => g.customers.filter(c => c.car), carSize = g => 2 + Math.floor(g.up.line / 2);
   // How many of a treat could we sell? Treats with goo run out, so nobody orders more than we can make.
   const canMake = (g, r) => { const goo = needs(r).goo; return goo ? (g.case[r.id] || 0) + Math.floor((g.supplies.goo || 0) / goo) : Infinity; };
+  const lure = g => 0.6 * (1 - Math.pow(0.88, g.up.alien));   // the Alien Attractor: 7% more aliens at level 1, and never more than 60%
   function arrive(g, rng, car) {
     const all = menu(g).filter(r => canMake(g, r) > 0); if (!all.length) return;
     const ready = all.filter(r => g.case[r.id] > 0), pick = ready.length && rng() < 0.6 ? ready : all;
     const n = car ? 2 + Math.floor(rng() * 3) : 1 + Math.floor(rng() * (1 + g.up.sign / 4)), wait = 45 + 5 * n;
-    const face = Math.floor(rng() * FACES), r = pick[Math.floor(rng() * pick.length)];
+    const lured = rng() < lure(g), face = lured ? (car ? UFO : ALIEN) : Math.floor(rng() * FACES), r = pick[Math.floor(rng() * pick.length)];
     g.customers.push({ face, id: r.id, n: Math.min(n, 6, canMake(g, r)), left: wait, max: wait, car: !!car });
   }
   // Aliens leave alien goo: 3 from the UFO (the 12th kind of car) and 1 from an alien who walks in (face 18)

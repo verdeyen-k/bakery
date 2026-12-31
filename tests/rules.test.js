@@ -62,6 +62,11 @@ test('nobody can buy alien goo, and customers only order goo treats you can make
   R.hire(g, rng); R.setJob(g, 0, 'shop'); let most = 0; for (let i = 0; i < 1500; i++) { R.step(g, 0.2, rng); g.customers.forEach(c => { most = Math.max(most, c.n); }); }
   assert.ok(most >= 1 && most <= 2, String(most)); assert.equal(g.supplies.goo, 2); g.supplies.goo = 0; g.case = {}; g.customers = []; for (let i = 0; i < 500; i++) R.step(g, 0.2, rng); assert.equal(g.customers.length, 0); assert.equal(g.supplies.goo, 0);
 });
+test('the Alien Attractor brings more aliens and UFOs, even to old bakeries', () => {
+  const seen = level => { const g = R.create(), rng = seeded(9); R.invent(g, plain); delete g.up.alien; const old = R.load(JSON.stringify(g)); assert.equal(old.up.alien, 0); old.drive = 'open'; old.money = 1e12; for (let i = 0; i < level; i++) assert.ok(R.act(old, 'upgrade', ['alien']));
+    const n = { all: 0, line: 0, ufo: 0 }; for (let i = 0; i < 40000; i++) { R.step(old, 0.2, rng); old.customers.forEach(c => { n.all++; if (c.car ? c.face % 12 === 11 : c.face === 18) n[c.car ? 'ufo' : 'line']++; }); old.customers = []; } console.log(`# level ${level}: ${n.line} aliens, ${n.ufo} UFOs, out of ${n.all}`); return n; };
+  const a = seen(0), b = seen(5), c = seen(30); assert.ok(b.line > a.line * 2 && b.ufo > a.ufo * 1.5); assert.ok(c.line + c.ufo > b.line + b.ufo && c.line + c.ufo < c.all * 0.75);
+});
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
   assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);

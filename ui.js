@@ -41,6 +41,7 @@
     if (n.type === 'sale') { if (n.goo) toast(`🛸 The aliens left you ${n.goo} alien goo!`); }
     else if (n.type === 'oops') toast(`Oops! ${n.w.name} ${n.text}.`);
     else if (n.type === 'nap') toast(n.w.job === 'wake' ? `💤 Uh oh! ${n.w.name} is supposed to wake everybody up, but fell asleep!` : `💤 ${n.w.name} fell asleep! Go to Workers to wake them up.`);
+    else if (n.type === 'statue') toast('🎁 SECRET PRIZE! You got every trophy, so here is a golden statue of your first treat!');
     else if (n.type === 'woke') toast(`⏰ ${n.w.name} woke up ${n.other.name}!`);
     else if (n.type === 'trophy') toast(n.won.includes('xmas') ? '🎄🎶 FIIIVE GOLDEN LEEEAVES! New trophy: Merry Christmas!' : n.won.length === 1 ? `🏆 New trophy: ${R.TROPHIES[n.won[0]].name}!` : `🏆 You got ${n.won.length} trophies! Tap the cup to see them.`);
     else if (n.type === 'level') toast(`${n.w.name} got better! Level ${n.w.level}!`);
@@ -85,7 +86,7 @@
     sent = now;
     const recipes = JSON.stringify(G.recipes.map(r => Object.assign({}, r, { name: '' })));
     if (recipes !== sentRecipes) { sentRecipes = recipes; Online.share('recipes', recipes); }
-    const { recipes: _, ...rest } = G; Online.share('state', JSON.stringify(Object.assign(rest, { toasts })));
+    const { recipes: _, ...rest } = G; Online.share('state', JSON.stringify(Object.assign(rest, { toasts, first: G.first && Object.assign({}, G.first, { name: '' }) })));
   }
   let friendRecipes = null, friendState = null;
   function guestUpdate() {
@@ -169,6 +170,8 @@
     part('case', G.recipes.map(r => [r.id, G.case[r.id] || 0]), () => G.recipes.filter(r => G.case[r.id]).map(r => { const s = el('div', 'slot'); s.title = title(r); s.append(Art.treatPic(r), el('b', '', G.case[r.id])); return s; }));
 
     $('cups').textContent = `🏆 ${G.trophies.length}`; $('cups').classList.toggle('on', tab === 'trophies');
+    $('statue').hidden = !(G.statue && G.first);
+    if (G.statue && G.first) part('statue', [G.first], () => { const pic = Art.treatPic(G.first), base = el('div', 'plaque'); pic.alt = 'Golden statue'; base.append(el('b', '', 'My first treat'), el('span', '', title(G.first))); return [pic, base]; });
     const upset = G.workers.some(w => w.strike), naps = R.asleep(G) > 0;
     part('tabs', [tab, upset, naps], () => [['recipes', 'Recipes'], ['supplies', 'Supplies'], ['workers', 'Workers'], ['upgrades', 'Upgrades']].map(([k, t]) => btn(t + (k !== 'workers' ? '' : upset ? ' ❗' : naps ? ' 💤' : ''), () => { tab = k; draw(); }, tab === k ? 'on' : '')));
     const busy = document.activeElement;   // don't close a list somebody is choosing from
@@ -253,7 +256,7 @@
     build() {
       const grid = el('div', 'grid'), all = Object.entries(R.TROPHIES);
       all.forEach(([k, t]) => { const got = G.trophies.includes(k), c = shopCard(el('span', 'face', got ? t.pic : '🔒'), t.name, t.about, false); c.classList.add(got ? 'star' : 'off'); grid.append(c); });
-      return [el('b', '', `Trophies: ${G.trophies.length} of ${all.length}`), grid];
+      return [el('b', '', `Trophies: ${G.trophies.length} of ${all.length}`), el('div', '', G.statue ? '🎁 You got them all! Go and look at your statue.' : '🎁 Get them all to win a secret prize!'), grid];
     }
   };
   $('cups').onclick = () => { tab = 'trophies'; draw(); };

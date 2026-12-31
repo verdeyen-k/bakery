@@ -92,6 +92,11 @@ test('selling 5 gold leaves is a Merry Christmas', () => {
   const g = R.create(); g.tops.push('gold'); g.supplies.gold = 9; R.invent(g, { base: 'cookie', frosting: null, tops: [['gold', 50, 50, 0], ['gold', 40, 40, 0]] }); delete g.leaves; const old = R.load(JSON.stringify(g)), rng = () => 0.99;
   const sell = n => { old.case[1] = n; old.customers = [{ face: 1, id: 1, n, left: 9, max: 9 }]; assert.ok(R.serve(old, 0)); R.step(old, 0.01, rng); }; sell(2); assert.equal(old.leaves, 4); assert.ok(!old.trophies.includes('xmas')); sell(1); assert.ok(old.trophies.includes('xmas'));
 });
+test('every trophy wins a statue of your first treat, even if you deleted the recipe', () => {
+  const g = R.create(), rng = () => 0.99; R.invent(g, { ...plain, name: 'Number One' }); R.invent(g, { ...plain, base: 'donut' }); R.forget(g, 1); assert.equal(g.first.name, 'Number One'); assert.equal(g.first.base, 'cookie');
+  g.trophies = Object.keys(R.TROPHIES).filter(k => k !== 'day365'); assert.ok(!R.step(g, 0.1, rng).some(n => n.type === 'statue')); g.trophies.push('day365'); assert.ok(R.step(g, 0.1, rng).some(n => n.type === 'statue')); assert.ok(!R.step(g, 0.1, rng).some(n => n.type === 'statue'));
+  const kept = R.load(JSON.stringify(g)); assert.ok(kept.statue); assert.equal(kept.first.name, 'Number One'); delete g.first; delete g.statue; assert.equal(R.load(JSON.stringify(g)).first.base, 'donut');
+});
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
   assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);

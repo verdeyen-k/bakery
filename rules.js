@@ -28,7 +28,7 @@
   function create() {
     return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut', 'cake', 'roll'], tops: ['sprinkles', 'chips'],
       recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0, alien: 0 }, sad: 0,
-      drive: 'none', nextCar: 5, trophies: [], ufos: 0, woken: 0, leaves: 0 };   // drive: 'none' (not unlocked), 'open' or 'closed'
+      drive: 'none', nextCar: 5, trophies: [], ufos: 0, woken: 0, leaves: 0, first: null, statue: false };   // drive: 'none' (not unlocked), 'open' or 'closed'
   }
 
   // ---------- Recipes ----------
@@ -55,10 +55,11 @@
   const caseFull = g => inCase(g) + baking(g) >= room(g);
 
   // Make up a new recipe. You bake the first one yourself, so it needs the supplies.
+  const copy = r => JSON.parse(JSON.stringify({ name: r.name, base: r.base, frosting: r.frosting, glaze: !!r.glaze, tops: r.tops }));   // for the statue, so it stays even if you delete the recipe
   function invent(g, r) {
     if (g.recipes.length >= MAX_RECIPES || !g.bases.includes(r.base) || r.tops.length > MAX_TOPS || r.tops.some(t => !g.tops.includes(t[0]) || SUPPLIES[t[0]].coat) || (r.glaze && !g.tops.includes('glaze')) || !has(g, r)) return null;
     const made = { id: g.nextId++, name: (r.name || '').trim().slice(0, 20), base: r.base, frosting: r.frosting, glaze: !!r.glaze, tops: r.tops, off: false };
-    use(g, made); g.recipes.push(made); g.case[made.id] = 1;
+    use(g, made); g.recipes.push(made); g.case[made.id] = 1; if (!g.first) g.first = copy(made);
     return made;
   }
   function forget(g, id) {
@@ -203,6 +204,7 @@
     }
     const won = Object.keys(TROPHIES).filter(k => !g.trophies.includes(k) && TROPHIES[k].test(g));
     if (won.length) { g.trophies.push(...won); tell('trophy', { won }); }
+    if (!g.statue && g.first && Object.keys(TROPHIES).every(k => g.trophies.includes(k))) { g.statue = true; tell('statue', {}); }   // the secret prize: a golden statue of your first treat
     return news;
   }
   // Pay a worker who stopped because there wasn't any money.
@@ -242,7 +244,8 @@
       const all = Object.assign(fresh, g, { up: Object.assign(fresh.up, g.up) });
       all.ovens = { me: (g.ovens && g.ovens.me) || { queue: [], bake: null } };   // friends aren't saved
       fresh.bases.concat(Object.keys(BASES).filter(k => !BASES[k].unlock)).forEach(k => { if (!all.bases.includes(k)) all.bases.push(k); });   // older bakeries get new free treats too
-      all.recipes.forEach(needs); return all;
+      all.recipes.forEach(needs); if (!all.first && all.recipes.length) all.first = copy(all.recipes.reduce((a, b) => (b.id < a.id ? b : a)));   // the oldest recipe an older bakery still has
+      return all;
     } catch (e) { return null; }
   }
 

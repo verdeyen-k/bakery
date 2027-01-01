@@ -6,7 +6,7 @@
   const CARS = ['🚗', '🚙', '🚕', '🛻', '🚌', '🚓', '🏎️', '🚜', '🚒', '🚚', '🛵', '🛸'];
   const WORKERS = ['👩‍🍳', '👨‍🍳', '🧑‍🍳', '👵', '🧔', '🦝', '🤖', '🐸'];
   const PLAYERS = ['#f04438', '#3b82f6', '#9b51e0', '#ff8a1f', '#ff7ac0', '#14b8a6', '#2e9e3f', '#ffd21f'];
-  const PLURAL = { sprinkles: 'Sprinkle', chips: 'Choc Chip', cherry: 'Cherry', berry: 'Strawberry', cream: 'Creamy', mallow: 'Marshmallow', star: 'Star', candle: 'Birthday', gem: 'Gem', gold: 'Golden', diamond: 'Diamond', goo: 'Alien' };
+  const PLURAL = { sprinkles: 'Sprinkle', chips: 'Choc Chip', cherry: 'Cherry', berry: 'Strawberry', banana: 'Banana', cream: 'Creamy', mallow: 'Marshmallow', star: 'Star', candle: 'Birthday', gem: 'Gem', gold: 'Golden', diamond: 'Diamond', goo: 'Alien' };
 
   let G = null, mode = '', tab = 'recipes', last = 0, timer = 0, saved = 0;   // mode: 'solo', 'host' or 'guest'
   let toasts = [], toastId = 0, heard = 0, players = {}, seen = {};

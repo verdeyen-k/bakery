@@ -88,6 +88,14 @@ test('a worker can have the job of waking up the others', () => {
   const helped = run(); assert.ok(naps > 0); R.act(g, 'job', [0, 'serve']); const alone = run(); console.log(`# seconds asleep in 100 minutes: ${helped} with a waker, ${alone} without`); assert.ok(helped * 2 < alone);
   g.workers.forEach(w => { w.nap = 0; }); g.workers[3].nap = 20; R.act(g, 'job', [0, 'wake']); for (let i = 0; i < 20; i++) R.step(g, 0.2, () => 0.99); assert.equal(R.asleep(g), 0);
 });
+test('everybody has bananas, even in older bakeries', () => {
+  assert.ok(R.create().tops.includes('banana'));
+  const old = R.create(); old.tops = ['sprinkles', 'chips', 'goo']; old.money = 50; const g = R.load(JSON.stringify(old));
+  assert.deepEqual(g.tops, ['sprinkles', 'chips', 'goo', 'banana']);
+  const r = { base: 'cake', frosting: 2, tops: Array(5).fill(['banana', 50, 50, 0, 0]), name: 'Banana' };
+  assert.ok(!R.act(g, 'unlock', ['banana']) && R.act(g, 'buy', ['banana', 1]) && g.supplies.banana === 10 && g.money === 40);
+  assert.ok(R.act(g, 'invent', [r])); assert.equal(R.load(JSON.stringify(g)).tops.filter(k => k === 'banana').length, 1);
+});
 test('selling 5 gold leaves is a Merry Christmas', () => {
   const g = R.create(); g.tops.push('gold'); g.supplies.gold = 9; R.invent(g, { base: 'cookie', frosting: null, tops: [['gold', 50, 50, 0], ['gold', 40, 40, 0]] }); delete g.leaves; const old = R.load(JSON.stringify(g)), rng = () => 0.99;
   const sell = n => { old.case[1] = n; old.customers = [{ face: 1, id: 1, n, left: 9, max: 9 }]; assert.ok(R.serve(old, 0)); R.step(old, 0.01, rng); }; sell(2); assert.equal(old.leaves, 4); assert.ok(!old.trophies.includes('xmas')); sell(1); assert.ok(old.trophies.includes('xmas'));

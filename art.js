@@ -42,6 +42,7 @@
     chips(c) { c.fillStyle = '#4b2513'; c.beginPath(); c.moveTo(0, -5); c.quadraticCurveTo(2, -1, 5, 3); c.quadraticCurveTo(0, 7, -5, 3); c.quadraticCurveTo(-2, -1, 0, -5); c.fill(); c.fillStyle = '#8a5436'; c.beginPath(); c.arc(-1.5, 1, 1.1, 0, 7); c.fill(); },
     cherry(c) { c.strokeStyle = '#3f8f2e'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -4); c.quadraticCurveTo(1, -11, 6, -13); c.stroke(); c.fillStyle = '#e0142f'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#ffb3bd'; c.beginPath(); c.arc(-2, -2, 1.5, 0, 7); c.fill(); },
     berry(c) { c.fillStyle = '#f0344a'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 9); c.bezierCurveTo(-11, 1, -8, -6, 0, -5); c.bezierCurveTo(8, -6, 11, 1, 0, 9); c.fill(); c.stroke(); c.fillStyle = '#ffe08a'; [[-3, -1], [3, -1], [0, 2], [-2, 4.5], [2, 4.5]].forEach(([x, y]) => c.fillRect(x - .5, y - .8, 1, 1.6)); c.fillStyle = '#4caf50'; c.beginPath(); c.moveTo(-6, -7); c.lineTo(0, -3); c.lineTo(6, -7); c.lineTo(1.5, -6); c.lineTo(0, -10); c.lineTo(-1.5, -6); c.fill(); },
+    banana(c) { c.fillStyle = '#ffe135'; c.strokeStyle = LINE; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-8.5, -4.5); c.quadraticCurveTo(-5, 9, 8.5, 2.5); c.lineTo(8, .2); c.quadraticCurveTo(-1, 2.5, -6, -6); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#d9a400'; c.beginPath(); c.moveTo(-6, -2.5); c.quadraticCurveTo(-2, 5, 6, 2.4); c.stroke(); c.fillStyle = '#6b3f12'; [[-7.3, -5.4], [8.3, 1.4]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 1.5, 0, 7); c.fill(); }); },
     cream(c) { c.fillStyle = '#fff'; c.strokeStyle = '#b9a7a0'; c.lineWidth = 1; [[0, 4, 8, 4], [0, 0, 6, 3.6], [0, -4, 3.6, 3]].forEach(([x, y, w, h]) => { c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill(); c.stroke(); }); c.beginPath(); c.moveTo(-2, -6); c.quadraticCurveTo(0, -12, 2, -11); c.lineTo(2.5, -6); c.fill(); },
     mallow(c) { c.fillStyle = '#ffd9e8'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.roundRect(-5, -4.5, 10, 10, 3); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, -3.6, 5, 2.3, 0, 0, 7); c.fill(); c.stroke(); },
     star(c) { c.fillStyle = '#ffd21f'; c.strokeStyle = LINE; c.lineWidth = 1; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3.4 : 7.5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); },
@@ -53,7 +54,7 @@
     dough(c) { c.fillStyle = '#f3d6a2'; c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); c.ellipse(0, 1, 9, 6.5, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-4, -1); c.quadraticCurveTo(0, -3.5, 3, 0); c.stroke(); },
     frosting(c) { c.fillStyle = '#ff8fc0'; c.strokeStyle = LINE; c.lineWidth = 1; [[0, 5, 8.5, 3.6], [0, 0, 6.2, 3.4], [0, -4.5, 3.6, 3]].forEach(([x, y, w, h]) => { c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill(); c.stroke(); }); }
   };
-  const TURNS = { chips: 1, star: 1, gem: 1, mallow: 1 };
+  const TURNS = { chips: 1, star: 1, gem: 1, mallow: 1, banana: 1 };
 
   function top(c, [kind, x, y, turn, color], big) { c.save(); c.translate(x, y); if (big) c.scale(big, big); if (TURNS[kind]) c.rotate((turn % 60 - 30) * Math.PI / 180); TOPS[kind](c, turn, color); c.restore(); }
   function treat(c, r) {

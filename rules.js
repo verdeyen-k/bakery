@@ -6,7 +6,7 @@
   const SUPPLIES = {
     dough: { name: 'Dough', price: 10, unlock: 0 }, frosting: { name: 'Frosting', price: 8, unlock: 0 }, sprinkles: { name: 'Sprinkles', price: 5, unlock: 0, top: true },
     glaze: { name: 'Glaze', price: 9, unlock: 50, top: true, coat: true },   // goes on instead of frosting
-    chips: { name: 'Chocolate chips', price: 7, unlock: 0, top: true }, cherry: { name: 'Cherries', price: 11, unlock: 25, top: true }, berry: { name: 'Strawberries', price: 13, unlock: 45, top: true },
+    chips: { name: 'Chocolate chips', price: 7, unlock: 0, top: true }, cherry: { name: 'Cherries', price: 11, unlock: 25, top: true }, berry: { name: 'Strawberries', price: 13, unlock: 45, top: true }, banana: { name: 'Bananas', price: 10, unlock: 0, top: true },
     cream: { name: 'Whipped cream', price: 12, unlock: 60, top: true }, mallow: { name: 'Marshmallows', price: 9, unlock: 80, top: true }, star: { name: 'Candy stars', price: 16, unlock: 120, top: true },
     candle: { name: 'Candles', price: 14, unlock: 160, top: true }, gem: { name: 'Sugar gems', price: 30, unlock: 400, top: true },
     gold: { name: 'Gold leaf', price: 60, unlock: 1000, top: true }, diamond: { name: 'Diamond sprinkles', price: 100, unlock: 2500, top: true }, goo: { name: 'Alien goo', price: 150, top: true, alien: true }   // nobody can buy goo, only aliens have it. The price is just how much it's worth
@@ -30,7 +30,7 @@
   const FACES = 24;
 
   function create() {
-    return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut', 'cake', 'roll'], tops: ['sprinkles', 'chips'],
+    return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut', 'cake', 'roll'], tops: ['sprinkles', 'chips', 'banana'],
       recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0, alien: 0, scooter: 0 }, sad: 0,
       drive: 'none', nextCar: 5, trophies: [], ufos: 0, woken: 0, leaves: 0, first: null, statue: false,
       delivery: 'none', orders: [], nextOrder: 4, scooters: [] };   // drive: 'none' (not unlocked), 'open' or 'closed'
@@ -286,6 +286,7 @@
       const all = Object.assign(fresh, g, { up: Object.assign(fresh.up, g.up) });
       all.ovens = { me: (g.ovens && g.ovens.me) || { queue: [], bake: null } };   // friends aren't saved
       fresh.bases.concat(Object.keys(BASES).filter(k => !BASES[k].unlock)).forEach(k => { if (!all.bases.includes(k)) all.bases.push(k); });   // older bakeries get new free treats too
+      Object.keys(SUPPLIES).filter(k => SUPPLIES[k].top && SUPPLIES[k].unlock === 0).forEach(k => { if (!all.tops.includes(k)) all.tops.push(k); });   // and new free toppings
       if (all.scooter) all.scooters.push(all.scooter); delete all.scooter;   // there used to be only one
       all.recipes.forEach(needs); if (!all.first && all.recipes.length) all.first = copy(all.recipes.reduce((a, b) => (b.id < a.id ? b : a)));   // the oldest recipe an older bakery still has
       return all;

@@ -6,7 +6,7 @@ Play it at **https://verdeyengames.com/bakery/**, or open `index.html` in a brow
 
 ## How to play
 
-- **Make a recipe:** pick a treat (cookie, cupcake, donut, cake or cinnamon roll), a frosting colour and toppings, and tap to put them where you want. Sprinkles come in rainbow and 10 other colours. Give it a name!
+- **Make a recipe:** pick a treat (cookie, cupcake, donut, cake or cinnamon roll), a frosting colour and toppings, and tap to put them where you want. Sprinkles come in rainbow and 10 other colours. Sprinkles, chocolate chips and bananas are free to use from the start. Give it a name!
 - **Customers** order your recipes. When one turns green, tap them to sell it. Be quick to get a tip!
 - **Supplies:** you start with some for free. Baking uses them up, and more cost money.
 - **Workers** remake a recipe again and again. They can also serve customers or buy supplies. New workers make silly mistakes, but they get better with practice.

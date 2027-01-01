@@ -75,7 +75,7 @@
   .slot b { position:absolute; right:-3px; bottom:-3px; min-width:22px; height:22px; line-height:22px; text-align:center; font-size:14px; border-radius:11px; background:var(--ink); color:#fff; padding:0 4px; }
 
   #news { min-height:26px; margin:8px 4px; font-size:17px; text-align:center; font-weight:600; }
-  #tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:8px; }
+  #tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:8px; }
   #tabs button { padding:9px 2px; font-size:clamp(14px,3.8vw,18px); }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
   .card { background:#fff; border:3px solid var(--ink); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:7px; font-size:16px; }
@@ -115,6 +115,9 @@
     #maker > div:first-child { position:sticky; top:-10px; z-index:2; background:var(--panel); padding:6px 0; border-bottom:3px dashed var(--ink); }   /* keep the treat in sight while picking colours */
     #plate { max-width:210px; margin:0 auto; }
     .cust { width:92px; }
+    #tabs { grid-template-columns:repeat(6,1fr); }
+    #tabs button { grid-column:span 2; }
+    #tabs button:nth-child(n+4) { grid-column:span 3; }
     .grid { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); }
     #top { gap:5px; }
     #top .chip { font-size:14px; padding:4px 8px; }
@@ -196,7 +199,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script>
   // Is there a newer version than the one this browser remembered? Then get it. (Change VERSION, version.txt and every ?v= together.)
-  const VERSION = '14';
+  const VERSION = '15';
   function newest() {
     if (!location.protocol.startsWith('http')) return;
     fetch('version.txt?' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : VERSION).then(t => {
@@ -206,9 +209,9 @@
   }
   newest();
 </script>
-<script src="rules.js?v=14"></script>
-<script src="art.js?v=14"></script>
-<script src="online.js?v=14"></script>
-<script src="ui.js?v=14"></script>
+<script src="rules.js?v=15"></script>
+<script src="art.js?v=15"></script>
+<script src="online.js?v=15"></script>
+<script src="ui.js?v=15"></script>
 </body>
 </html>

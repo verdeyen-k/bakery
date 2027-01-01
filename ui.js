@@ -33,6 +33,8 @@
     if (what === 'wake') toast(`⏰ ${ok.name} woke up!`);
     if (what === 'star') toast(`⭐ ${ok.name} is the Employee of the Month!`);
     if (what === 'delivery' && G.delivery === 'open') toast('Ring ring! Delivery is open!');
+    if (what === 'openshop') toast('🎉 You opened a new shop! Pick what it sells and hire somebody.');
+    if (what === 'shophire') toast(`${ok.name} works at your new shop now!`);
     if (what === 'send') toast(`🛵 Off to ${R.PLACES[ok.place][0]}!`);
     if (what === 'drive' && G.drive === 'open') toast('Beep beep! Your drive-through is open!');
     if (what === 'invent' && G.recipes.length === 1) toast('Your first recipe! Customers are on their way.');
@@ -52,6 +54,7 @@
     else if (n.type === 'trophy') toast(n.won.includes('xmas') ? '🎄🎶 FIIIVE GOLDEN LEEEAVES! New trophy: Merry Christmas!' : n.won.length === 1 ? `🏆 New trophy: ${R.TROPHIES[n.won[0]].name}!` : `🏆 You got ${n.won.length} trophies! Tap the cup to see them.`);
     else if (n.type === 'level') toast(`${n.w.name} got better! Level ${n.w.level}!`);
     else if (n.type === 'payday') toast(`Pay day! You paid your workers $${n.paid}.`);
+    else if (n.type === 'shops') toast(`🏪 Your other shops sent you $${n.money}${n.goo ? ` and ${n.goo} alien goo` : ''}!`);
     else if (n.type === 'strike') toast(`You couldn't pay ${n.w.name}, so they stopped working!`);
     else if (n.type === 'left') toast('A customer got tired of waiting and left.');
     else if (n.type === 'gift') toast('You ran out of everything! Grandma dropped off some supplies.');
@@ -205,7 +208,7 @@
     $('statue').hidden = !(G.statue && G.first);
     if (G.statue && G.first) part('statue', [G.first], () => { const pic = Art.treatPic(G.first), base = el('div', 'plaque'); pic.alt = 'Golden statue'; base.append(el('b', '', 'My first treat'), el('span', '', title(G.first))); return [pic, base]; });
     const upset = G.workers.some(w => w.strike), naps = R.asleep(G) > 0;
-    part('tabs', [tab, upset, naps], () => [['recipes', 'Recipes'], ['supplies', 'Supplies'], ['workers', 'Workers'], ['upgrades', 'Upgrades']].map(([k, t]) => btn(t + (k !== 'workers' ? '' : upset ? ' ❗' : naps ? ' 💤' : ''), () => { tab = k; draw(); }, tab === k ? 'on' : '')));
+    part('tabs', [tab, upset, naps], () => [['recipes', 'Recipes'], ['supplies', 'Supplies'], ['workers', 'Workers'], ['upgrades', 'Upgrades'], ['shops', 'Shops']].map(([k, t]) => btn(t + (k !== 'workers' ? '' : upset ? ' ❗' : naps ? ' 💤' : ''), () => { tab = k; draw(); }, tab === k ? 'on' : '')));
     const busy = document.activeElement;   // don't close a list somebody is choosing from
     if (!(busy && busy.tagName === 'SELECT' && $('page').contains(busy))) part('page', [tab, pages[tab].key()], pages[tab].build);
     if (pages[tab].bars) pages[tab].bars();
@@ -285,6 +288,24 @@
     }
   };
 
+  pages.shops = {
+    key: () => [G.shops, G.recipes.map(r => [r.id, r.name]), Object.keys(R.SHOPS).map(k => G.shops[k] ? [R.shopDay(G, k), G.money >= R.shopHire(G, k), G.money >= R.shopGrow(G, k)] : G.money >= R.SHOPS[k].cost)],
+    build() {
+      const grid = el('div', 'grid');
+      Object.entries(R.SHOPS).forEach(([k, p]) => {
+        const s = G.shops[k], pic = el('span', 'face', p.pic);
+        if (!s) { grid.append(shopCard(pic, p.name, p.about, false, costBtn('Open', p.cost, () => go('openshop', k)))); return; }
+        const c = shopCard(pic, p.name, p.about, false), pick = el('select'), d = R.shopDay(G, k), r = R.recipe(G, s.id), room = R.shopRoom(s);
+        pick.setAttribute('aria-label', 'What the ' + p.name + ' sells');
+        [[0, 'Pick a treat to sell'], ...G.recipes.filter(r => R.canSell(k, r)).map(r => [r.id, 'Sells ' + title(r)])].forEach(([v, text]) => { const o = el('option', '', text); o.value = v; o.disabled = !v; pick.append(o); });
+        pick.value = r ? s.id : 0; pick.onchange = () => { const v = +pick.value; pick.blur(); go('shopsell', k, v); };
+        const say = d.n ? el('b', '', `Sells ${d.n} a day and sends you $${d.money}`) : el('b', 'low', !r ? 'Closed: pick a treat!' : 'Closed: hire somebody!'), row = el('div', 'row');
+        if (s.staff.length < room) row.append(costBtn('Hire somebody', R.shopHire(G, k), () => go('shophire', k))); row.append(costBtn('Bigger shop', R.shopGrow(G, k), () => go('shopgrow', k)));
+        c.append(pick, say, el('div', '', `Workers: ${s.staff.length} of ${room}`)); s.staff.forEach(w => c.append(el('div', '', `${WORKERS[w.face] || WORKERS[0]} ${w.name} · Level ${w.level}`))); c.append(row); grid.append(c);
+      });
+      return [el('div', '', 'These shops run by themselves and send you money at the end of every day.'), grid];
+    }
+  };
   pages.trophies = {
     key: () => [G.trophies],
     build() {

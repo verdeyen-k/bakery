@@ -23,6 +23,9 @@ Play it at **https://verdeyengames.com/bakery/**, or open `index.html` in a brow
 - **Super fancy things to unlock:** a wedding cake with 4 layers ($800), gold leaf ($1000), and diamond sprinkles ($2500).
 - **Alien goo:** you can't buy it! Only aliens
   have it: 1 from an alien in line, and 3 from the UFO at your drive-through! The **Alien Attractor** upgrade makes aliens and UFOs come more often.
+- **More shops:** open a shop at the beach ($25000), a castle ($75000), a volcano ($200000) or on the moon ($500000), if you want to. Pick one of
+  your treats for it to sell and hire workers for it. It runs by itself and sends you money at the end of every day. The castle pays extra for treats that
+  cost $100 or more, the volcano pays double for chocolate, and the moon sends alien goo and is the only one that can sell goo treats.
 - It saves by itself. Only one tab can have your bakery open at a time, so two tabs never save on top of each other. If you run out of everything, Grandma brings you some supplies.
 
 ## With friends

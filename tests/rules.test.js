@@ -124,6 +124,21 @@ test('you can buy more scooters, and a trip from an older bakery still comes hom
   g.customers = []; g.nextCustomer = 1e9; const had = g.sold; for (let i = 0; i < 60; i++) R.step(g, 0.2, rng); assert.equal(g.scooters.length, 0); assert.equal(g.sold, had + 6);
   const before = JSON.parse(JSON.stringify(g)); delete before.scooters; delete before.up.scooter; before.scooter = { place: 0, id: 1, n: 2, pay: 50, leaves: 0, t: 0.5 }; const old = R.load(JSON.stringify(before)), cash = old.money; assert.equal(old.scooters.length, 1); assert.equal(old.up.scooter, 0); for (let i = 0; i < 40; i++) R.step(old, 0.2, rng); assert.equal(old.money, cash + 50); assert.equal(old.scooters.length, 0);
 });
+test('more shops run by themselves with their own workers', () => {
+  const old = R.create(); delete old.shops; old.money = 1e6; old.up.fancy = 8; const g = R.load(JSON.stringify(old)); assert.deepEqual(g.shops, {});
+  Object.assign(g.supplies, { dough: 99, frosting: 99, goo: 99, chips: 99, gem: 99 }); g.tops.push('goo', 'gem');
+  const plain = R.invent(g, { base: 'cookie', frosting: 0, tops: [] }), choc = R.invent(g, { base: 'cookie', frosting: 1, tops: [] }), goo = R.invent(g, { base: 'cake', frosting: 0, tops: [['goo', 50, 50, 0, 0]] }), rich = R.invent(g, { base: 'cake', frosting: 0, tops: Array(9).fill(['gem', 50, 50, 0, 0]) });
+  assert.ok(!R.act(g, 'shophire', ['beach']) && !R.act(g, 'shopsell', ['beach', plain.id]) && !R.act(g, 'openshop', ['nowhere']) && !R.act(g, 'openshop', ['toString']));
+  const worth = R.worth(g); ['beach', 'castle', 'volcano', 'moon'].forEach(k => assert.ok(R.act(g, 'openshop', [k]))); assert.equal(g.money, 200000); assert.ok(!R.act(g, 'openshop', ['beach']));
+  assert.ok(R.act(g, 'shophire', ['beach']) && R.act(g, 'shophire', ['beach']) && !R.act(g, 'shophire', ['beach'])); assert.ok(R.act(g, 'shopgrow', ['beach']) && R.act(g, 'shophire', ['beach']));
+  assert.equal(R.worth(g), worth); assert.equal(g.workers.length, 0); assert.equal(new Set(g.shops.beach.staff.map(w => w.name)).size, 3);
+  assert.equal(R.shopDay(g, 'beach').n, 0); assert.ok(!R.act(g, 'shopsell', ['beach', goo.id]) && !R.act(g, 'shopsell', ['beach', 999]) && R.act(g, 'shopsell', ['beach', rich.id]) && R.act(g, 'shopsell', ['moon', goo.id]) && R.act(g, 'shophire', ['moon']));
+  const per = (k, id) => { g.shops[k].staff = [{ name: 'A', face: 0, level: 5, done: 0 }]; R.act(g, 'shopsell', [k, id]); const d = R.shopDay(g, k); return (d.money + 16) / d.n; };
+  assert.ok(per('volcano', choc.id) > per('volcano', plain.id) * 1.8); assert.ok(per('castle', rich.id) > R.price(g, rich) * 1.2);
+  const had = g.supplies.goo, due = ['beach', 'castle', 'volcano', 'moon'].reduce((s, k) => s + R.shopDay(g, k).money, 0), money = g.money; g.customers = []; g.nextCustomer = 999; g.time = g.day * R.DAY - 0.1;
+  const news = R.step(g, 0.2, seeded(5)); assert.equal(g.money, money + due); assert.equal(g.supplies.goo, had + 5); assert.ok(news.some(n => n.type === 'shops' && n.money === due)); assert.ok(g.sold > 0);
+  assert.deepEqual(R.load(JSON.stringify(g)).shops, g.shops); R.forget(g, rich.id); assert.equal(g.shops.beach.id, null); assert.equal(R.shopDay(g, 'beach').money, 0);
+});
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
   assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);

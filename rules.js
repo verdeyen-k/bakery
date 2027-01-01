@@ -23,6 +23,13 @@
   const DELIVERY = { cost: 500, more: 1.5, orders: 3, goo: 3 };   // delivery: what it costs, how much more people pay, how many orders can wait, and the goo you get from the moon
   // Where orders come from: [name, picture, seconds to go there and back]
   const PLACES = [['a house', '🏠', 10], ['the school', '🏫', 12], ['the beach', '🏖️', 14], ['the farm', '🚜', 14], ['the circus', '🎪', 16], ['a castle', '🏰', 18], ['a volcano', '🌋', 22], ['the moon', '🌙', 28]], MOON = 7;
+  // More shops in other places. They run by themselves and send you money every day. size: how much each worker there sells
+  const SHOPS = {
+    beach: { name: 'Beach Shop', pic: '🏖️', about: 'Lots of hungry swimmers', cost: 25000, size: 0.25 },
+    castle: { name: 'Castle Shop', pic: '🏰', about: 'Treats that cost $100 or more sell for 50% extra', cost: 75000, size: 0.35, more: (g, r) => price(g, r) >= 100 ? 1.5 : 1 },
+    volcano: { name: 'Volcano Shop', pic: '🌋', about: 'Chocolate treats sell for double', cost: 200000, size: 0.5, more: (g, r) => r.frosting === 1 || needs(r).chips ? 2 : 1 },
+    moon: { name: 'Moon Shop', pic: '🌙', about: 'Brings you alien goo every day, and it can sell goo treats', cost: 500000, size: 1, goo: 4 }
+  };
   const MAX_TOPS = 14, MAX_RECIPES = 30, QUEUE = 5;
   const NAMES = ['Biscuit', 'Waffles', 'Pickle', 'Noodle', 'Crumbs', 'Butters', 'Muffin', 'Pretzel', 'Sprout', 'Bagel', 'Pudding', 'Tofu', 'Nacho', 'Mochi', 'Peanut', 'Dumpling', 'Churro', 'Turnip', 'Gravy', 'Beans',
     'Pancake', 'Meatball', 'Cupcake', 'Jellybean', 'Ravioli', 'Toast', 'Burrito', 'Popcorn', 'Spaghetti', 'Crouton', 'Taco', 'Potato', 'Cheddar', 'Ketchup', 'Mustard', 'Olive', 'Pepper', 'Ginger', 'Radish', 'Marshmallow', 'Fudge', 'Brownie', 'Truffle', 'Coconut', 'Kiwi', 'Mango', 'Wonton', 'Tater', 'Nugget', 'Sausage', 'Omelette', 'Sir Crumpet', 'Captain Crunchy', 'Granny Smith', 'Doctor Donut', 'Big Cheese', 'Professor Pie', 'Lady Marmalade', 'Soggy Cereal', 'Extra Sauce'];
@@ -33,7 +40,7 @@
     return { v: 1, money: 40, time: 0, day: 1, sold: 0, supplies: { dough: 20, frosting: 20, sprinkles: 25, chips: 10 }, bases: ['cookie', 'cupcake', 'donut', 'cake', 'roll', 'turnover'], tops: ['sprinkles', 'chips', 'banana'],
       recipes: [], nextId: 1, case: {}, ovens: { me: { queue: [], bake: null } }, customers: [], nextCustomer: 4, workers: [], hired: 0, up: { sign: 0, case: 0, oven: 0, kitchen: 0, line: 0, fancy: 0, alien: 0, scooter: 0 }, sad: 0,
       drive: 'none', nextCar: 5, trophies: [], ufos: 0, woken: 0, leaves: 0, first: null, statue: false,
-      delivery: 'none', orders: [], nextOrder: 4, scooters: [] };   // drive: 'none' (not unlocked), 'open' or 'closed'
+      delivery: 'none', orders: [], nextOrder: 4, scooters: [], shops: {} };   // drive: 'none' (not unlocked), 'open' or 'closed'
   }
 
   // ---------- Recipes ----------
@@ -71,7 +78,7 @@
     g.recipes = g.recipes.filter(r => r.id !== id); delete g.case[id]; 
     Object.values(g.ovens).forEach(o => { o.queue = o.queue.filter(q => q !== id); if (o.bake && o.bake.id === id) o.bake = null; });
     g.customers = g.customers.filter(c => c.id !== id); g.orders = g.orders.filter(o => o.id !== id);
-    g.workers.forEach(w => { if (w.making === id) w.making = null; if (w.job === id) w.job = 'rest'; });
+    g.workers.forEach(w => { if (w.making === id) w.making = null; if (w.job === id) w.job = 'rest'; }); Object.values(g.shops).forEach(s => { if (s.id === id) s.id = null; });
   }
   // Every player has their own oven. The bakery's owner is 'me', and friends use their online number.
   function bake(g, id, who) { const o = g.ovens[who || 'me']; if (!o || !recipe(g, id) || o.queue.length >= QUEUE) return false; o.queue.push(id); return true; }
@@ -99,16 +106,41 @@
   const NAP = 25, sleepy = w => w.star || w.job === 'rest' ? 0 : (w.name === 'Dumpling' ? 4 : 1) / 500;   // the chance each second
   const asleep = g => g.workers.filter(w => w.nap > 0).length, maxAsleep = g => 1 + Math.floor(g.workers.length / 8);
   function wake(g, i) { const w = g.workers[i]; if (!(w.nap > 0)) return false; w.nap = 0; g.woken++; return w; }
+  function newWorker(g, rng) {   // nobody in any of your shops has the same name, until every name is used
+    const taken = g.workers.concat(...Object.values(g.shops).map(s => s.staff)).map(w => w.name), free = NAMES.filter(n => !taken.includes(n)), pool = free.length ? free : NAMES;
+    return { name: pool[Math.floor((rng || Math.random)() * pool.length)], face: Math.floor((rng || Math.random)() * 8), level: 1, done: 0 };
+  }
   function hire(g, rng) {
     if (g.workers.length >= maxWorkers(g) || !pay(g, hireCost(g))) return null;
-    const free = NAMES.filter(n => !g.workers.some(w => w.name === n)), pool = free.length ? free : NAMES;
-    const w = { name: pool[Math.floor((rng || Math.random)() * pool.length)], face: Math.floor((rng || Math.random)() * 8), level: 1, done: 0, job: 'rest', making: null, t: 0, strike: false };
+    const w = { ...newWorker(g, rng), job: 'rest', making: null, t: 0, strike: false };
     g.hired++; g.workers.push(w); return w;
   }
   function fire(g, i) { const o = g.workers[i].order; if (o && recipe(g, o.id)) g.case[o.id] = (g.case[o.id] || 0) + o.n; g.workers.splice(i, 1); }   // a treat they were delivering comes back
   function setJob(g, i, job) { const w = g.workers[i]; w.job = job; if (!w.making && !w.order) w.t = 0; }
   const toLevel = w => 6 * w.level * w.level;   // jobs done to reach the next level
   function practice(w) { w.done++; if (w.level < 10 && w.done >= toLevel(w)) { w.level++; w.done = 0; return true; } return false; }
+
+  // ---------- More shops ----------
+  // g.shops: { beach: { level, id: the recipe it sells or null, staff: workers hired for that shop, spent } }
+  const shopRoom = s => 1 + s.level, shopHire = (g, k) => Math.round(SHOPS[k].cost * 0.02 * Math.pow(1.35, g.shops[k].staff.length)), shopGrow = (g, k) => Math.round(SHOPS[k].cost * 0.3 * Math.pow(1.6, g.shops[k].level - 1));
+  const canSell = (k, r) => !!SHOPS[k].goo || !needs(r).goo;   // only the moon has enough goo
+  // What a shop sells in a day, and the money that's left after its supplies and its workers' pay.
+  function shopDay(g, k) {
+    const s = g.shops[k], r = s && recipe(g, s.id); if (!r || !s.staff.length) return { n: 0, money: 0 };
+    const n = Math.max(1, Math.round(DAY * SHOPS[k].size * s.staff.reduce((a, w) => a + speed(w), 0) / bakeTime(g, r)));
+    return { n, money: Math.max(0, Math.round(n * (price(g, r) * (SHOPS[k].more ? SHOPS[k].more(g, r) : 1) - cost(r)) - s.staff.reduce((a, w) => a + wage(w), 0))) };
+  }
+  function openShop(g, k) { if (g.shops[k] || !pay(g, SHOPS[k].cost)) return false; g.shops[k] = { level: 1, id: null, staff: [], spent: SHOPS[k].cost }; return true; }
+  function shopPay(g, tell) {
+    let money = 0, goo = 0;
+    Object.keys(SHOPS).forEach(k => {
+      const s = g.shops[k], d = shopDay(g, k); if (!d.n) return;
+      money += d.money; g.sold += d.n; g.leaves += (needs(recipe(g, s.id)).gold || 0) * d.n; if (SHOPS[k].goo) goo += SHOPS[k].goo + s.staff.length;
+      s.staff.forEach(w => { for (let i = 0; i < 4; i++) if (practice(w)) tell('level', { w }); });
+    });
+    g.money += money; if (goo) { if (!g.tops.includes('goo')) g.tops.push('goo'); g.supplies.goo = (g.supplies.goo || 0) + goo; }
+    return { money, goo };
+  }
 
   // ---------- Customers ----------
   const lineSize = g => 2 + g.up.line + Object.keys(g.ovens).length;
@@ -158,7 +190,7 @@
   }
 
   // ---------- Trophies ----------
-  const worth = g => g.money + Object.keys(UPGRADES).reduce((s, k) => { for (let i = 0; i < g.up[k]; i++) s += Math.round(UPGRADES[k].cost * Math.pow(UPGRADES[k].grow, i)); return s; }, 0);   // money you spent on upgrades counts too
+  const worth = g => g.money + Object.keys(UPGRADES).reduce((s, k) => { for (let i = 0; i < g.up[k]; i++) s += Math.round(UPGRADES[k].cost * Math.pow(UPGRADES[k].grow, i)); return s; }, 0) + Object.values(g.shops).reduce((s, o) => s + o.spent, 0);   // money you spent on upgrades and shops counts too
   const T = (pic, name, about, test) => ({ pic, name, about, test });
   const TROPHIES = {
     sale: T('🍪', 'First Treat', 'Sell 1 treat', g => g.sold >= 1), sold100: T('🧁', 'Busy Bakery', 'Sell 100 treats', g => g.sold >= 100), sold1000: T('🎂', 'Treat Machine', 'Sell 1000 treats', g => g.sold >= 1000), sold10000: T('🌍', 'Feed the World', 'Sell 10000 treats', g => g.sold >= 10000),
@@ -225,9 +257,9 @@
     if (g.delivery === 'open' && g.orders.length < maxOrders(g)) { g.nextOrder -= dt; if (g.nextOrder <= 0) { if (phone(g, rng)) tell('ring', { place: g.orders[g.orders.length - 1].place }); g.nextOrder = Math.max(6, gap(g) * 2.5) / (1 + 0.3 * Math.min(10, g.up.scooter)) * (0.8 + rng() * 0.6); } }
     // Pay day
     if (g.time >= g.day * DAY) {
-      g.day++; let paid = 0;
+      g.day++; let paid = 0; const shops = shopPay(g, tell);
       g.workers.forEach((w, i) => { const c = wage(w); if (pay(g, c)) { paid += c; w.strike = false; } else { w.strike = true; tell('strike', { w, i }); } });
-      if (paid) tell('payday', { paid });
+      if (paid) tell('payday', { paid }); if (shops.money || shops.goo) tell('shops', shops);
     }
     // Totally stuck? Grandma brings what you need for your cheapest recipe.
     if (g.recipes.length ? !inCase(g) && !baking(g) && !g.recipes.some(r => has(g, r)) : (g.supplies.dough || 0) < 1) {
@@ -251,6 +283,10 @@
     bake: (g, [id], who) => bake(g, id, who), serve: (g, [face, id, left]) => {   // finds that customer again, because the line may have moved
       const i = g.customers.map((c, k) => [k, c]).filter(([, c]) => c.face === face && c.id === id).sort((a, b) => Math.abs(a[1].left - left) - Math.abs(b[1].left - left))[0]; return i ? serve(g, i[0]) : null; },
     buy: (g, [k, packs]) => own(SUPPLIES, k) && [1, 5].includes(packs) && buy(g, k, packs), unlock: (g, [k]) => (own(BASES, k) || (own(SUPPLIES, k) && !!SUPPLIES[k].top)) && unlock(g, k),
+    openshop: (g, [k]) => own(SHOPS, k) && openShop(g, k),
+    shopsell: (g, [k, id]) => { const s = own(SHOPS, k) && g.shops[k], r = recipe(g, id); if (!s || !r || !canSell(k, r)) return false; s.id = id; return true; },
+    shophire: (g, [k]) => { const s = own(SHOPS, k) && g.shops[k]; if (!s || s.staff.length >= shopRoom(s)) return false; const c = shopHire(g, k); if (!pay(g, c)) return false; const w = newWorker(g); s.spent += c; s.staff.push(w); return w; },
+    shopgrow: (g, [k]) => { const s = own(SHOPS, k) && g.shops[k]; if (!s) return false; const c = shopGrow(g, k); if (!pay(g, c)) return false; s.spent += c; s.level++; return true; },
     drive: (g, [to]) => {
       if (to === 'buy') { if (g.drive !== 'none' || !pay(g, DRIVE.cost)) return false; g.drive = 'open'; return true; }
       if (g.drive === 'none' || !['open', 'closed'].includes(to)) return false; g.drive = to; return true;   // cars that are already here can still be served
@@ -293,7 +329,7 @@
     } catch (e) { return null; }
   }
 
-  const api = { scooters, scooterFree, DELIVERY, PLACES, canSend, tripTime, fire, TROPHIES, worth, wake, asleep, patience, DAY, NAMES, DRIVE, walkers, cars, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
+  const api = { SHOPS, shopRoom, shopHire, shopGrow, canSell, shopDay, scooters, scooterFree, DELIVERY, PLACES, canSend, tripTime, fire, TROPHIES, worth, wake, asleep, patience, DAY, NAMES, DRIVE, walkers, cars, SUPPLIES, BASES, UPGRADES, MAX_TOPS, MAX_RECIPES, QUEUE, FACES, create, needs, cost, price, bakeTime, has, missing, recipe, menu, room, inCase, caseFull, invent, forget, bake, buy, unlock, upCost, upgrade,
     maxWorkers, hireCost, speed, wage, wages, hire, setJob, settle, act, toLevel, lineSize, gap, canServe, serve, step, load };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

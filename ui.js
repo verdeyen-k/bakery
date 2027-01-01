@@ -60,6 +60,16 @@
   // ---------- Starting, saving and stopping ----------
   const load = () => { try { return R.load(localStorage.getItem(SAVE)); } catch (e) { return null; } };
   function save() { if (mode === 'solo' || mode === 'host') try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) { /* no saving here */ } }
+  // Only one tab can have the bakery open, or the tabs would save on top of each other. The browser lets go by itself if the tab closes.
+  const TWICE = 'Your bakery is already open in another tab! Use that one, or press Menu there first.';
+  let letGo = null, warned = false;
+  const claim = () => new Promise(yes => {
+    if (letGo || !navigator.locks) return yes(true);
+    navigator.locks.request('bakery-open', { ifAvailable: true }, lock => { if (!lock) return yes(false); return new Promise(done => { letGo = done; yes(true); }); }).catch(() => yes(true));   // can't check here, so just play
+  });
+  const release = () => { if (letGo) letGo(); letGo = null; };
+  // A tab that still has an old version of the game doesn't know about that, so tell the player if one is saving too.
+  addEventListener('storage', e => { if (e.key === SAVE && e.newValue && (mode === 'solo' || mode === 'host') && !warned) { warned = true; toast('⚠️ Your bakery is open in another tab too! Close that one, or it will save on top of this one.'); } });
   function start(how, g) {
     mode = how; G = g; toasts = []; heard = 0; last = performance.now(); saved = last; seen = {}; tab = 'recipes';
     $('menu').hidden = true; $('game').hidden = false; $('news').textContent = ''; $('neterror').textContent = '';
@@ -68,7 +78,7 @@
     if (!G.recipes.length && how !== 'guest') openMaker();
   }
   function menu(error) {
-    save(); clearInterval(timer);
+    save(); release(); warned = false; clearInterval(timer);
     if (mode === 'host' || mode === 'guest') Online.leave();
     mode = ''; G = null; players = {};
     $('menu').hidden = false; $('game').hidden = true; $('makerbox').hidden = true; $('neterror').textContent = typeof error === 'string' ? error : '';
@@ -120,8 +130,9 @@
     buttons.forEach(b => { b.disabled = false; });
   }
   $('make').onclick = () => connect(async () => {
+    if (!await claim()) throw new Error(TWICE);
     const g = load() || R.create(); sent = 0; sentRecipes = '';
-    await Online.create({
+    try { await Online.create({
       closed() {},
       players(p) {
         players = p;
@@ -135,7 +146,7 @@
         let m; try { m = JSON.parse(text); } catch (e) { return; }
         if (Array.isArray(m)) after(m[0], R.act(G, m[0], m[1], id));
       }
-    });
+    }); } catch (e) { release(); throw e; }
     start('host', g); share(true);
   });
   $('joinform').onsubmit = e => {
@@ -311,10 +322,10 @@
   $('mclose').onclick = () => { $('makerbox').hidden = true; };
   $('mbake').onclick = () => { if (go('invent', Object.assign({}, M, { name: mode === 'guest' ? '' : $('mtext').value }))) { $('makerbox').hidden = true; tab = 'recipes'; draw(); } else drawMaker(); };
 
-  $('open').onclick = () => start('solo', load() || R.create());
-  $('reset').onclick = () => {
+  $('open').onclick = async () => { if (!await claim()) { $('neterror').textContent = TWICE; return; } if (!mode) start('solo', load() || R.create()); };
+  $('reset').onclick = async () => {
     const b = $('reset'), calm = 'Start over with a new bakery';
-    if (b.dataset.sure) { delete b.dataset.sure; try { localStorage.removeItem(SAVE); } catch (e) { /* nothing saved */ } menu(); return; }
+    if (b.dataset.sure) { delete b.dataset.sure; if (!await claim()) { b.textContent = calm; $('neterror').textContent = TWICE; return; } try { localStorage.removeItem(SAVE); } catch (e) { /* nothing saved */ } menu(); return; }
     b.dataset.sure = 1; b.textContent = 'Are you sure? Your old bakery will be gone!'; setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = calm; } }, 4000);
   };
   $('leave').onclick = () => menu(); addEventListener('pagehide', save);

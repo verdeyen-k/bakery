@@ -23,7 +23,7 @@ Play it at **https://verdeyengames.com/bakery/**, or open `index.html` in a brow
 - **Super fancy things to unlock:** a wedding cake with 4 layers ($800), gold leaf ($1000), and diamond sprinkles ($2500).
 - **Alien goo:** you can't buy it! Only aliens
   have it: 1 from an alien in line, and 3 from the UFO at your drive-through! The **Alien Attractor** upgrade makes aliens and UFOs come more often.
-- It saves by itself. If you run out of everything, Grandma brings you some supplies.
+- It saves by itself. Only one tab can have your bakery open at a time, so two tabs never save on top of each other. If you run out of everything, Grandma brings you some supplies.
 
 ## With friends
 

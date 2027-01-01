@@ -28,11 +28,19 @@
   const curl = (p, from, to, turns, cx, cy) => { for (let i = 0; i <= 120; i++) { const t = i / 120, a = t * turns * Math.PI * 2, r = from + (to - from) * t; p[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); } };
   SHAPES.roll = { body: make(p => { for (let i = 0; i <= 80; i++) { const t = i / 80, a = t * Math.PI * 2, r = 38 + 6 * t; p[i ? 'lineTo' : 'moveTo'](50 + Math.cos(a) * r, 50 + Math.sin(a) * r); } p.quadraticCurveTo(96, 44, 88, 50); p.closePath(); }), ice: make(p => blob(p, 50, 50, 32, 7, 2.6)), glaze: make(p => blob(p, 50, 50, 36, 6, 1.6)), curl: make(p => curl(p, 2, 38, 3, 50, 50)) };
 
+  // Turnover: a square of pastry folded into a puffy triangle. The two slanted sides are squashed shut with a fork.
+  const fold = (p, top, side, low) => { p.moveTo(50 - 6, top + 4); p.quadraticCurveTo(50, top - 3, 56, top + 4); p.quadraticCurveTo(78, top + 22, 100 - side, low - 9); p.quadraticCurveTo(103 - side, low, 92 - side, low); p.quadraticCurveTo(50, low + 7, side + 8, low); p.quadraticCurveTo(side - 3, low, side, low - 9); p.quadraticCurveTo(22, top + 22, 44, top + 4); p.closePath(); };
+  SHAPES.turnover = {
+    body: make(p => fold(p, 15, 4, 80)), ice: make(p => { p.moveTo(50, 33); p.bezierCurveTo(60, 32, 62, 43, 69, 49); p.bezierCurveTo(78, 53, 84, 66, 78, 72); p.bezierCurveTo(70, 79, 62, 73, 50, 77); p.bezierCurveTo(38, 73, 30, 79, 22, 72); p.bezierCurveTo(16, 66, 22, 53, 31, 49); p.bezierCurveTo(38, 43, 40, 32, 50, 33); p.closePath(); }),
+    fork: make(p => { for (let i = 0; i < 8; i++) { const t = 0.1 + i * 0.115, x = 44 - 37 * t - 2 * Math.sin(t * Math.PI), y = 21 + 50 * t; for (const m of [1, -1]) { const at = v => 50 + (v - 50) * m; p.moveTo(at(x + 1.5), y + 1); p.lineTo(at(x + 7), y + 5); } } })
+  };
+
   // Glaze is smooth and drips down the sides.
   const drip = (p, x0, x1, y, drops) => { const w = (x1 - x0) / drops.length; p.lineTo(x1, y); drops.forEach((d, i) => { const x = x1 - i * w; p.bezierCurveTo(x, y + d * 1.3, x - w, y + d * 1.3, x - w, y); }); };
   SHAPES.cookie.glaze = make(p => blob(p, 50, 50, 38, 5, 1.5));
   SHAPES.donut.glaze = make(p => { blob(p, 50, 50, 39.5, 6, 1.8); p.moveTo(67, 50); p.arc(50, 50, 17, 0, 7); });
   SHAPES.cupcake.glaze = make(p => { p.moveTo(20, 46); p.quadraticCurveTo(20, 37, 32, 34); p.quadraticCurveTo(50, 20, 68, 34); p.quadraticCurveTo(80, 37, 80, 46); drip(p, 20, 80, 46, [7, 12, 6, 10, 8]); p.closePath(); });
+  SHAPES.turnover.glaze = make(p => { p.moveTo(50, 26); p.quadraticCurveTo(70, 42, 84, 64); drip(p, 16, 84, 66, [10, 16, 8, 14, 9]); p.quadraticCurveTo(30, 42, 50, 26); p.closePath(); });
   SHAPES.cake.glaze = make(p => { p.moveTo(26, 20); p.lineTo(74, 20); drip(p, 26, 74, 28, [9, 15, 8, 13]); p.closePath(); p.moveTo(10, 50); p.lineTo(90, 50); drip(p, 10, 90, 59, [12, 20, 10, 17, 22, 11]); p.closePath(); });
   SHAPES.wedding.glaze = make(p => LAYERS.wedding.forEach(([x, y, w], i) => { p.moveTo(x, y); p.lineTo(x + w, y); drip(p, x, x + w, y + 5, [[6, 9, 5], [8, 5, 10, 6], [6, 11, 7, 9, 5], [10, 6, 12, 8, 13, 7]][i]); p.closePath(); }));
 
@@ -66,11 +74,12 @@
       c.fillStyle = '#58c4c0'; c.beginPath(); c.moveTo(18, 56); c.lineTo(82, 56); c.lineTo(73, 95); c.lineTo(27, 95); c.closePath(); c.fill(); c.stroke(); c.lineWidth = 1.2; [30, 40, 50, 60, 70].forEach(x => { c.beginPath(); c.moveTo(x, 58); c.lineTo(50 + (x - 50) * 0.75, 94); c.stroke(); }); c.lineWidth = 2.4;
     } else { c.fillStyle = cake ? '#edbd78' : '#dda05b'; c.fill(s.body, 'evenodd'); c.stroke(s.body); if (r.base === 'cookie' && !ice) { c.fillStyle = 'rgba(120,70,30,.35)'; [[34, 36], [62, 30], [70, 58], [42, 66], [52, 48], [28, 56]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); }); } }
     if (r.base === 'roll') { c.save(); c.lineCap = 'round'; c.strokeStyle = '#8a4a1f'; c.lineWidth = 4.5; c.stroke(s.curl); c.strokeStyle = '#b8692f'; c.lineWidth = 1.6; c.stroke(s.curl); c.restore(); }
+    if (r.base === 'turnover') { c.save(); c.lineCap = 'round'; c.strokeStyle = '#a5672c'; c.lineWidth = 2; c.stroke(s.fork); if (!ice) { c.lineWidth = 3; [[40, 52], [50, 50], [60, 52]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(50 + (x - 50) * 1.25, y + 13); c.stroke(); }); } c.restore(); }
     if (cake && !ice) { c.fillStyle = '#c98b48'; layers.forEach(([x, y, w, h]) => c.fillRect(x + 1, y + h * 0.43, w - 2, h * 0.13)); }
     if (ice && r.glaze) {
       c.save(); c.globalAlpha = 0.86; c.fillStyle = ice; c.fill(s.glaze, 'evenodd'); c.restore(); c.lineWidth = 1.4; c.stroke(s.glaze);
       c.save(); c.clip(s.glaze, 'evenodd'); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineCap = 'round'; c.lineWidth = 4;   // extra shiny
-      const shine = { cookie: [[50, 50, 30, 3.5, 4.5], [50, 50, 30, 4.75, 4.9]], donut: [[50, 50, 32, 3.4, 4.5], [50, 50, 32, 4.75, 4.9], [50, 50, 32, 0.5, 1]], roll: [[50, 50, 30, 3.5, 4.4], [50, 50, 30, 4.65, 4.8]], cupcake: [[50, 58, 27, 3.9, 4.7], [50, 58, 27, 4.95, 5.05]] }[r.base];
+      const shine = { cookie: [[50, 50, 30, 3.5, 4.5], [50, 50, 30, 4.75, 4.9]], donut: [[50, 50, 32, 3.4, 4.5], [50, 50, 32, 4.75, 4.9], [50, 50, 32, 0.5, 1]], roll: [[50, 50, 30, 3.5, 4.4], [50, 50, 30, 4.65, 4.8]], cupcake: [[50, 58, 27, 3.9, 4.7], [50, 58, 27, 4.95, 5.05]], turnover: [[92, 92, 72, 3.5, 3.82], [92, 92, 72, 3.92, 3.97]] }[r.base];
       if (r.base === 'roll') { c.save(); c.globalAlpha = 0.35; c.strokeStyle = '#6b3512'; c.lineWidth = 3; c.stroke(s.curl); c.restore(); }   // the swirl shows through
       if (shine) shine.forEach(a => { c.beginPath(); c.arc(...a); c.stroke(); }); else layers.flatMap(([x, y, w]) => [[x + 5, y + 4, x + w * 0.42], [x + w * 0.52, y + 4, x + w * 0.57]]).forEach(([x, y, x2]) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y); c.stroke(); });
       c.restore();
@@ -78,7 +87,7 @@
       c.fillStyle = ice; c.fill(s.ice, 'evenodd'); c.lineWidth = 1.8; c.stroke(s.ice);
       c.save(); c.clip(s.ice, 'evenodd'); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath();
       if (r.base === 'roll') { c.save(); c.globalAlpha = 0.3; c.strokeStyle = '#6b3512'; c.lineWidth = 2.6; c.stroke(s.curl); c.restore(); c.arc(50, 50, 26, 3.5, 4.4); }
-      else if (r.base === 'cookie') c.arc(50, 50, 27, 3.5, 4.5); else if (r.base === 'donut') c.arc(50, 50, 31, 3.5, 4.6);
+      else if (r.base === 'cookie') c.arc(50, 50, 27, 3.5, 4.5); else if (r.base === 'donut') c.arc(50, 50, 31, 3.5, 4.6); else if (r.base === 'turnover') c.arc(92, 96, 72, 3.45, 3.85);
       else if (r.base === 'cupcake') { c.moveTo(24, 50); c.quadraticCurveTo(50, 58, 74, 48); c.moveTo(35, 33); c.quadraticCurveTo(50, 39, 64, 32); }
       c.stroke();
       if (cake) { c.fillStyle = 'rgba(255,255,255,.45)'; layers.map(([x, y, w]) => [x, y, w / 8]).forEach(([x, y, n]) => { for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x + 4 + i * 8, y, 5 + (i % 3) * 1.4, 0, 7); c.fill(); } }); }

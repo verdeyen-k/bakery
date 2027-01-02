@@ -139,6 +139,12 @@ test('more shops run by themselves with their own workers', () => {
   const news = R.step(g, 0.2, seeded(5)); assert.equal(g.money, money + due); assert.equal(g.supplies.goo, had + 5); assert.ok(news.some(n => n.type === 'shops' && n.money === due)); assert.ok(g.sold > 0);
   assert.deepEqual(R.load(JSON.stringify(g)).shops, g.shops); R.forget(g, rich.id); assert.equal(g.shops.beach.id, null); assert.equal(R.shopDay(g, 'beach').money, 0);
 });
+test('the farm shop pays double for fruit, and older chains can open it too', () => {
+  const g = R.create(); Object.assign(g, { money: 1e6, statue: true, trophies: Object.keys(R.TROPHIES) }); Object.assign(g.supplies, { banana: 9 }); assert.ok(R.act(g, 'openshop', ['beach']));
+  const fruit = R.invent(g, { base: 'cookie', frosting: 0, tops: [['banana', 50, 50, 0, 0]] }), plain = R.invent(g, { base: 'cookie', frosting: 0, tops: [['chips', 50, 50, 0, 0]] }), old = R.load(JSON.stringify(g));
+  assert.ok(old.shops.beach && old.statue && R.act(old, 'openshop', ['farm'])); assert.equal(old.money, g.money - 50000); old.shops.farm.staff = Array.from({ length: 9 }, () => ({ name: 'A', face: 0, level: 10, done: 0 }));
+  const each = r => { R.act(old, 'shopsell', ['farm', r.id]); const d = R.shopDay(old, 'farm'); return (d.money + 9 * 26) / d.n; }; assert.ok(Math.abs(each(fruit) - (2 * R.price(old, fruit) - R.cost(fruit))) < 0.1); assert.ok(Math.abs(each(plain) - (R.price(old, plain) - R.cost(plain))) < 0.1);
+});
 test('the version number is the same everywhere', () => {
   const fs = require('fs'), path = require('path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), v = read('version.txt').trim(), html = read('index.html');
   assert.ok(html.includes(`const VERSION = '${v}'`)); assert.equal(html.split(`.js?v=${v}"`).length - 1, 4);

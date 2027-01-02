@@ -26,6 +26,7 @@
   // More shops in other places. They run by themselves and send you money every day. size: how much each worker there sells
   const SHOPS = {
     beach: { name: 'Beach Shop', pic: '🏖️', about: 'Lots of hungry swimmers', cost: 25000, size: 0.25 },
+    farm: { name: 'Farm Shop', pic: '🚜', about: 'Treats with cherries, strawberries or bananas sell for double', cost: 50000, size: 0.3, more: (g, r) => ['cherry', 'berry', 'banana'].some(k => needs(r)[k]) ? 2 : 1 },
     castle: { name: 'Castle Shop', pic: '🏰', about: 'Treats that cost $100 or more sell for 50% extra', cost: 75000, size: 0.35, more: (g, r) => price(g, r) >= 100 ? 1.5 : 1 },
     volcano: { name: 'Volcano Shop', pic: '🌋', about: 'Chocolate treats sell for double', cost: 200000, size: 0.5, more: (g, r) => r.frosting === 1 || needs(r).chips ? 2 : 1 },
     moon: { name: 'Moon Shop', pic: '🌙', about: 'Brings you alien goo every day, and it can sell goo treats', cost: 500000, size: 1, goo: 4 }
